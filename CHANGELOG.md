@@ -4,7 +4,7 @@ All notable changes to FilingForge are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to
 follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.1.25] — 2026-12-03
 
 ### Fixed
 - A cover letter whose link has died is now read from the Web Archive. A dead PDF link is read
