@@ -20,6 +20,10 @@ class UnsafeUrl(ValueError):
     pass
 
 
+class HostUnresolved(UnsafeUrl):
+    """The host is gone from DNS: a dead link, not a dangerous one (the archive may hold it)."""
+
+
 class ResponseTooLarge(ValueError):
     pass
 
@@ -64,9 +68,9 @@ def validate_public_https_url(
         try:
             addresses = tuple(resolve(normalized_host))
         except OSError as exc:
-            raise UnsafeUrl("hostname could not be resolved") from exc
+            raise HostUnresolved("hostname could not be resolved") from exc
         if not addresses:
-            raise UnsafeUrl("hostname did not resolve")
+            raise HostUnresolved("hostname did not resolve")
     else:
         addresses = (str(literal),)
 
