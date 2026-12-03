@@ -19,8 +19,14 @@ _QUARTER_END_DAY_FIRST_RE = re.compile(
     r"\b(?:3[01]|[12]?\d)(?:st|nd|rd|th)?\s+(march|june|september|december)\s*,?\s*(20\d{2})",
     re.IGNORECASE,
 )
+_QUARTER_ENDED_MONTH_RE = re.compile(
+    # "Quarter ended June 2022" (Escorts): a month and year, no day
+    r"\bquarter\s+ended\s+(march|june|september|december)\s*,?\s*(20\d{2})",
+    re.IGNORECASE,
+)
 _SHORT_QUARTER_FY_RE = re.compile(
-    r"\bq([1-4])\s*/?\s*fy\s*(\d)\s*(\d)\b",
+    # "Q1FY27", "Q3 FY'24", "Q2 / H1 FY27" (L&T)
+    r"\bq([1-4])\s*(?:/\s*h[12]\s*)?/?\s*fy\s*'?(\d)\s*(\d)\b",
     re.IGNORECASE,
 )
 _TYPE_TERMS = {
@@ -30,7 +36,8 @@ _TYPE_TERMS = {
     "quarterly": ("financial result", "quarterly result", "quarterly results"),
 }
 _MINIMUM_SCORE = 9
-_URL_IN_ATTRIBUTE_RE = re.compile(r"https://[^'\"\s]+", re.IGNORECASE)
+# a quoted URL inside onclick may hold spaces (L&T: "…L&T Q2FY27 Earnings Call Transcript.pdf")
+_URL_IN_ATTRIBUTE_RE = re.compile(r"""['"](https://[^'"]+)['"]|https://[^'"\s]+""", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -59,7 +66,10 @@ class _AnchorParser(HTMLParser):
         values = dict(attrs)
         onclick = values.get("onclick") or ""
         onclick_url = _URL_IN_ATTRIBUTE_RE.search(onclick)
-        self._href = onclick_url.group(0) if onclick_url else values.get("href")
+        if onclick_url:
+            self._href = (onclick_url.group(1) or onclick_url.group(0)).strip().replace(" ", "%20")
+        else:
+            self._href = values.get("href")
         self._label = []
         self._context_label = " ".join(self._recent_text[-4:]) if onclick_url else ""
 
@@ -124,7 +134,7 @@ def infer_period_tokens(context: DocumentContext, cover_text: str) -> frozenset[
     quarter_by_month = {"june": 1, "september": 2, "december": 3, "march": 4}
     quarter_ends = [
         (match.group(1).lower(), int(match.group(2)))
-        for pattern in (_QUARTER_END_RE, _QUARTER_END_DAY_FIRST_RE)
+        for pattern in (_QUARTER_END_RE, _QUARTER_END_DAY_FIRST_RE, _QUARTER_ENDED_MONTH_RE)
         for match in pattern.finditer(source)
     ]
     for month, calendar_year in quarter_ends:

@@ -4,6 +4,17 @@ All notable changes to FilingForge are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to
 follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- A cover letter whose link has died is now read from the Web Archive. A dead PDF link is read
+  from the copy nearest the filing date. A dead or unhelpful page is read from copies taken after
+  the filing, never before. A link to a private address is still refused, and the archive is
+  never asked about it. The result says when it came from the Web Archive.
+- Download links written inside `onclick` are read whole when the file name has spaces.
+  L&T's transcript archive was the first case.
+- The quarter is read from "Q2 / H1 FY27" and from "quarter ended June 2022" (no day).
+
 ## [0.1.24] — 2026-11-10
 
 ### Fixed

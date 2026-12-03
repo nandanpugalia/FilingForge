@@ -267,7 +267,8 @@ def test_ambiguous_static_candidates_do_not_trigger_pdf_download():
     assert result.status == "unresolved"
     assert "unique" in result.reason
     assert result.action_url == landing
-    assert calls == [(landing, "html")]
+    assert calls[0] == (landing, "html")
+    assert all(kind != "pdf" for _url, kind in calls)  # the Web Archive is asked, nothing downloaded
 
 
 def test_cover_without_readable_external_link_has_no_action_url():
