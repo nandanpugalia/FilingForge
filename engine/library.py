@@ -165,6 +165,8 @@ def _process(company, scrip_code, ticker, specs, years, client, on_progress, eve
         except ValueError:          # not a usable website address: the BSE library still stands
             res.website = {"status": "invalid", "saved": 0, "reason": "not a website address"}
             website = None
+        except Exception as e:      # one odd website must never cost the BSE library its index
+            res.website = {"status": "failed", "saved": 0, "reason": type(e).__name__}
         else:
             res.downloaded.extend(web.saved)
             res.website = {"status": web.status, "saved": len(web.saved), "reason": web.reason}

@@ -10,8 +10,9 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The company's own investor pages as a second source.** An optional "Company website" field
   when you build a library. FilingForge reads the investor pages on that site and saves their
   annual reports, results, presentations, transcripts, credit ratings, merger papers and
-  management-change notices into the same library, with the same clean Markdown. A file already
-  in the library (from BSE or an earlier run) is not saved twice. It reads only the company's own
+  management-change notices into the same library, with the same clean Markdown. An identical
+  copy of a file already in the library (from BSE or an earlier run) is not saved again; a
+  differently-compressed copy of the same report can still appear twice. It reads only the company's own
   domain and the file hosts it uses, says who it is in its User-Agent, obeys `robots.txt`, pauses
   between requests, and stops for that site at the first refusal (403/429/503, a bot check, a
   CAPTCHA, which it never tries to solve). Exchange-hosted files are recorded and left to the
@@ -32,7 +33,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `library.json` and `INDEX.md` are written atomically, so a crash can't leave them half-written.
 
 ### Security
-- The local engine refuses requests whose Host is not `127.0.0.1`/`localhost`, so a web page
+- The local engine refuses requests whose Host is not `127.0.0.1`/`localhost`, so a website
   can't drive the app by pointing its own domain at your computer (DNS rebinding).
 - Linked-document and website fetches check the address actually connected to, not only the
   one looked up beforehand.

@@ -194,3 +194,14 @@ def test_files_over_the_cap_are_left_for_the_next_run_not_forgotten(tmp_path, mo
     second = ip.collect_investor_pages(tmp_path, "acme.com", get=get)
     assert len(first.saved) == 1 and len(second.saved) == 1
     assert len(list(tmp_path.rglob("*.pdf"))) == 2
+
+
+def test_a_robots_txt_that_mentions_captcha_paths_does_not_block_the_site():
+    def handler(req):
+        if req.url.path == "/robots.txt":
+            return httpx.Response(200, text="User-agent: *\nDisallow: /captcha/\nDisallow: /cdn-cgi/challenge-platform/\n")
+        return httpx.Response(200, text="<a href='/x.pdf'>x</a>")
+
+    f = _fetcher(handler)
+    assert f("https://acme.com/investors", "html").outcome == "ok"
+    assert f("https://acme.com/captcha/x", "html").outcome == "refused"

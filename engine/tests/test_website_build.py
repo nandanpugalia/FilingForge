@@ -63,3 +63,11 @@ def test_a_folder_name_that_cleans_to_nothing_is_refused(tmp_path, bad):
     with pytest.raises(FilingForgeError):
         company_dir(tmp_path, bad)
     assert company_dir(tmp_path, "m&m").name == "MM"
+
+
+def test_a_website_pass_that_crashes_still_leaves_the_library_indexed(tmp_path):
+    def boom(url, expected):
+        raise RuntimeError("odd site")
+    res = build_library("500001", "ACME", tmp_path, [RESULTS], 1, _bse(), website="acme.com", website_get=boom)
+    assert res.website["status"] == "failed"
+    assert (tmp_path / "ACME" / "INDEX.md").exists() and (tmp_path / "ACME" / "library.json").exists()

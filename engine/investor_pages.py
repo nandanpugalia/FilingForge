@@ -171,7 +171,7 @@ class PoliteFetcher:
             self._sleep(pause)
         self._last = time.monotonic()
 
-    def _raw(self, url: str, expected: str) -> Page:
+    def _raw(self, url: str, expected: str, scan: bool = True) -> Page:
         self._wait()
         try:
             doc = self._fetch_public_document(self._client, url, expected=expected,
@@ -181,14 +181,15 @@ class PoliteFetcher:
             return Page("refused" if code in REFUSAL_STATUS else "error", reason=f"HTTP {code}")
         except (httpx.HTTPError, ValueError, OSError) as e:
             return Page("error", reason=type(e).__name__)
-        if expected == "html" and REFUSAL.search(doc.body[:20000].decode("utf-8", "replace")):
+        if scan and expected == "html" and REFUSAL.search(doc.body[:20000].decode("utf-8", "replace")):
             return Page("refused", reason="bot check page")
         return Page("ok", doc.body)
 
     def _robots_ok(self, url: str) -> bool:
         if self._robots is None:
             self._robots = urllib.robotparser.RobotFileParser()
-            r = self._raw(up.urljoin(self._start, "/robots.txt"), "html")
+            # robots.txt is not scanned for bot-check words: it often names "/captcha" paths itself
+            r = self._raw(up.urljoin(self._start, "/robots.txt"), "html", scan=False)
             self._robots.parse(r.body.decode("utf-8", "replace").splitlines() if r.outcome == "ok" else [])
             if r.outcome == "refused":          # robots.txt itself refused: read nothing from this site
                 self._robots.disallow_all = True

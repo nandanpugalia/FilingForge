@@ -64,9 +64,10 @@ export function ConfigPanel({ company, settings, starting, onChangeCompany, onBu
           ))}
         </ul>
         <div className="preview-actions">
-          <button className="primary" disabled={starting || preview.new === 0}
+          <button className="primary" disabled={starting || (preview.new === 0 && !website.trim())}
             onClick={() => onBuild(scope())}>
-            {preview.new === 0 ? "Nothing new to download" : `Download ${preview.new} ▸`}
+            {preview.new > 0 ? `Download ${preview.new} ▸`
+              : website.trim() ? "Read the website ▸" : "Nothing new to download"}
           </button>
           <button className="link" onClick={() => setPreview(null)}>Adjust scope</button>
         </div>

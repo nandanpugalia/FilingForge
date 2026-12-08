@@ -60,7 +60,7 @@ export function DoneView({ ticker, name, dest, result, breakdown, onOpen, onRese
   const web = result.website;
   if (web?.saved) runFacts.push(`${web.saved} from the company website`);
   else if (web?.status === "refused") runFacts.push("the company website turned us away");
-  else if (web?.status === "unreachable" || web?.status === "invalid") runFacts.push("couldn't read the company website");
+  else if (web?.status === "unreachable" || web?.status === "invalid" || web?.status === "failed") runFacts.push("couldn't read the company website");
 
   const filingNoun = (count: number) => `official filing${count === 1 ? "" : "s"}`;
   const readyText = result.cancelled

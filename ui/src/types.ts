@@ -14,7 +14,7 @@ export interface PendingDocument {
   reason: string;
 }
 export interface BuildResult { downloaded: number; ready?: number; skipped: number; failed: number; pending: PendingDocument[]; cancelled?: boolean; website?: WebsiteResult | null; }
-export interface WebsiteResult { status: "done" | "refused" | "unreachable" | "cancelled" | "invalid"; saved: number; reason: string; }
+export interface WebsiteResult { status: "done" | "refused" | "unreachable" | "cancelled" | "invalid" | "failed"; saved: number; reason: string; }
 export interface PendingImportResult { news_id: string; destination: string; pending: PendingDocument[]; }
 export interface JobStatus { job_id: string; status: "queued" | "running" | "done" | "cancelled" | "error"; progress: ProgressEvent | null; result: BuildResult | null; error: string | null; }
 export interface PreviewCategory { label: string; count: number; }
