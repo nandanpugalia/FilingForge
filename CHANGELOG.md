@@ -4,6 +4,47 @@ All notable changes to FilingForge are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to
 follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.26] — unreleased
+
+### Added
+- **The company's own investor pages as a second source.** An optional "Company website" field
+  when you build a library. FilingForge reads the investor pages on that site and saves their
+  annual reports, results, presentations, transcripts, credit ratings, merger papers and
+  management-change notices into the same library, with the same clean Markdown. A file already
+  in the library (from BSE or an earlier run) is not saved twice. It reads only the company's own
+  domain and the file hosts it uses, says who it is in its User-Agent, obeys `robots.txt`, pauses
+  between requests, and stops for that site at the first refusal (403/429/503, a bot check, a
+  CAPTCHA, which it never tries to solve). Exchange-hosted files are recorded and left to the
+  BSE source. Only HTTPS and public addresses are fetched. A date is used only when the
+  document's title states a full day; other files go under "undated". Refresh repeats the
+  website.
+
+### Fixed
+- Refresh repeats what built the library: the same company by its saved BSE code (a folder named
+  "MM" could otherwise match a company other than M&M), the same categories and the same
+  website. Before, Refresh from the Library view pulled every BSE category.
+- Stop now works while filings are still being listed, not only between downloads.
+- An annual report saved from BSE's archive is no longer downloaded again when BSE also lists it
+  as an announcement.
+- A BSE listing that fills every page without a row count is reported as incomplete, not as a
+  full history. When BSE asks the app to wait (Retry-After), it waits, up to 30 seconds.
+- One damaged entry in the pending-documents list no longer hides the others.
+- `library.json` and `INDEX.md` are written atomically, so a crash can't leave them half-written.
+
+### Security
+- The local engine refuses requests whose Host is not `127.0.0.1`/`localhost`, so a web page
+  can't drive the app by pointing its own domain at your computer (DNS rebinding).
+- Linked-document and website fetches check the address actually connected to, not only the
+  one looked up beforehand.
+- The MCP refresh tool stays inside the library folder; a company name that cleans up to
+  nothing (such as `..`) is refused everywhere.
+- GitHub Actions in the CI and release workflows are pinned to commit SHAs, with Dependabot
+  proposing updates.
+
+### Removed
+- An old prototype copy of the linked-document code (`spike/linked_document/`) and two unused
+  images.
+
 ## [0.1.25] — 2026-12-03
 
 ### Fixed
