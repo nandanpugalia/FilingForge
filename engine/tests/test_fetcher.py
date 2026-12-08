@@ -163,3 +163,26 @@ def test_download_tries_attachlive_if_attachhis_is_blocked():
 
     client = BSEClient(transport=httpx.MockTransport(handler), rate_delay=0)
     assert download_filing(_f(), client) == b"%PDF-1.4 live"
+
+
+def test_results_filed_only_as_a_board_outcome_are_quarterly_results():
+    # NEPHROPLUS (544647), 2026: three of four quarters came only as "Outcome of Board Meeting"
+    def row(nid, day, cat, sub, headline, more=""):
+        return {"NEWSID": nid, "DissemDT": f"{day}T18:00:00", "HEADLINE": headline, "MORE": more,
+                "ATTACHMENTNAME": f"{nid}.pdf", "CATEGORYNAME": cat, "SUBCATNAME": sub}
+    page = {"Table": [
+        row("q3", "2026-02-10", "Board Meeting", "Outcome of Board Meeting",
+            "The Board ... considered and approved Un-audited Standalone and Consolidated Financial Results ...."),
+        row("q2", "2026-11-03", "Board Meeting", "Outcome of Board Meeting",
+            "Outcome of the Board meeting held on November 3, 2026 for considering and approving the financial results"),
+        row("q1", "2026-08-11", "Result", "Financial Results", "Un-audited financial results for the quarter"),
+        row("q1-twin", "2026-08-11", "Board Meeting", "Outcome of Board Meeting", "Outcome: financial results approved"),
+        row("div", "2026-05-19", "Board Meeting", "Outcome of Board Meeting", "Board recommended a final dividend"),
+    ]}
+    results = CURATED_BY_KEY["results"]
+    out = list_filings("544647", [results], years=2, client=_paged_client([page]))
+    assert sorted(f.news_id for f in out) == ["q1", "q2", "q3"]
+    assert all(f.folder == "quarterly" for f in out)
+    # without Results ticked, a board outcome stays a board outcome
+    board = list_filings("544647", [CURATED_BY_KEY["board_outcome"]], years=2, client=_paged_client([page]))
+    assert {f.folder for f in board} == {"board-meetings"} and len(board) == 4

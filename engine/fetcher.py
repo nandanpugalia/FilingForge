@@ -1,5 +1,6 @@
 """List + download BSE filings (endpoints confirmed in spike). Pure over the BSEClient seam."""
 from __future__ import annotations
+import re
 from dataclasses import replace
 from datetime import date, timedelta
 from .bse_client import BSEClient
@@ -23,10 +24,21 @@ _LINKED_DOCUMENT_SPECS = tuple(
 AR_URL = "https://api.bseindia.com/BseIndiaAPI/api/AnnualReport_New/w"
 
 
+def _results_outcome(row: dict) -> bool:
+    """Many companies file quarterly results only as a board-meeting outcome (NEPHROPLUS 2026)."""
+    if (row.get("CATEGORYNAME") or "").strip() != "Board Meeting" or \
+            (row.get("SUBCATNAME") or "").strip() != "Outcome of Board Meeting":
+        return False
+    return bool(re.search(r"financial\s+results", f"{row.get('HEADLINE') or ''} {row.get('MORE') or ''}", re.I))
+
+
 def _classify(row: dict, specs: list[CategorySpec], everything: bool):
     """Return (folder, category_label) if this row should be kept, else None."""
     cat = (row.get("CATEGORYNAME") or "").strip()
     sub = (row.get("SUBCATNAME") or "").strip()
+    results = CURATED_BY_KEY["results"]
+    if (everything or results in specs) and _results_outcome(row):
+        return (results.folder, results.label)
     if everything:
         # Keep the four substantive linked-document types in their canonical
         # folders even when every other filing is grouped by BSE category. The
@@ -79,6 +91,7 @@ def _list_window(scrip_code: str, specs: list[CategorySpec], start: date, end: d
             "strScrip": str(scrip_code),
             "strPrevDate": start.strftime("%Y%m%d"), "strToDate": end.strftime("%Y%m%d")}
     out: list[Filing] = []
+    from_outcome: set[str] = set()
     scanned = 0
     total = None
     for pageno in range(1, _MAX_PAGES + 1):
@@ -93,6 +106,8 @@ def _list_window(scrip_code: str, specs: list[CategorySpec], start: date, end: d
         scanned += len(rows)
         for row in rows:
             hit = _classify(row, specs, everything)
+            if hit is not None and _results_outcome(row):
+                from_outcome.add(str(row.get("NEWSID") or row.get("ATTACHMENTNAME")))
             if hit is None:
                 continue
             att = (row.get("ATTACHMENTNAME") or "").strip()
@@ -117,7 +132,9 @@ def _list_window(scrip_code: str, specs: list[CategorySpec], start: date, end: d
     if total is not None and scanned < total:
         raise BSEUnavailableError(f"incomplete BSE listing at {ANN_URL} page {pageno}: "
                                   f"received {scanned} of {total} rows", endpoint=ANN_URL, page=pageno)
-    return out
+    # a board outcome is kept as results only when no Financial Results filing came the same day
+    filed = {f.date for f in out if f.folder == "quarterly" and f.news_id not in from_outcome}
+    return [f for f in out if not (f.news_id in from_outcome and f.date in filed)]
 
 
 def _reported_total(payload: dict) -> int | None:

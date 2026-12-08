@@ -22,6 +22,11 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   website.
 
 ### Fixed
+- **Quarterly results filed only as a board-meeting outcome are now collected.** Many
+  companies file their results on BSE under "Board Meeting → Outcome of Board Meeting"
+  rather than "Result → Financial Results". With Financial Results ticked, an outcome that
+  says it approved the financial results now lands in `quarterly/` (unless a Financial
+  Results filing came the same day). Refresh picks up the missing quarters.
 - **Search says why a company is missing.** When BSE has no match, search now says the
   company may be listed on NSE only. Searching NEPHROCARE (its NSE symbol) now finds
   Nephrocare Health Services on BSE.
