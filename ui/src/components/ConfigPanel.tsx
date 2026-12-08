@@ -57,7 +57,7 @@ export function ConfigPanel({ company, settings, starting, onChangeCompany, onBu
           {preview.total} found over {yLabel}
           {preview.have > 0 && <> · {preview.have} already in your library</>}
         </div>
-        {website.trim() && <div className="preview-sub">Then the company's own website: {website.trim()}</div>}
+        {website.trim() && <div className="preview-sub">First the company's own website ({website.trim()}); BSE fills in the rest</div>}
         <ul className="preview-breakdown">
           {preview.by_category.map(c => (
             <li key={c.label}><span className="pb-label">{c.label}</span><span className="pb-count">{c.count}</span></li>
@@ -114,7 +114,7 @@ export function ConfigPanel({ company, settings, starting, onChangeCompany, onBu
       <label className="website-field"><span>Company website <span className="cat-sub">(optional)</span></span>
         <input type="text" inputMode="url" placeholder="e.g. sunpharma.com" value={website}
           onChange={(e) => setWebsite(e.target.value)} spellCheck={false} autoComplete="off" />
-        <span className="cat-sub">Also collects reports, results and presentations from the company's own investor pages.</span>
+        <span className="cat-sub">Read first for reports, results and presentations. BSE fills in whatever the site doesn't have.</span>
       </label>
 
       <div className="scope-line">{scopeLine}{siteLine}</div>

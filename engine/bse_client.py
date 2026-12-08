@@ -22,7 +22,7 @@ HEADERS = {
     "sec-fetch-mode": "cors",
     "sec-fetch-site": "same-site",
 }
-RATE_DELAY = 0.3
+RATE_DELAY = 0.0   # no deliberate pause between requests; busy answers still back off below
 MAX_RETRIES = 2    # Shared by transient HTTP responses and listing timeouts
 RETRY_BACKOFF = 0.5
 MAX_RETRY_AFTER = 30.0   # seconds; BSE's Retry-After is honoured up to this

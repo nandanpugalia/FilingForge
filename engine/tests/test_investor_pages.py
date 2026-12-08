@@ -141,7 +141,7 @@ def test_dated_and_undated_website_files_read_cleanly_in_the_index(tmp_path):
 def _fetcher(handler, **kw):
     client = httpx.Client(transport=httpx.MockTransport(handler))
     resolve = lambda host: ("93.184.216.34",)
-    f = ip.PoliteFetcher("https://acme.com/", client=client, gap=0, sleep=lambda s: None)
+    f = ip.PoliteFetcher("https://acme.com/", client=client, sleep=kw.get("sleep", lambda s: None))
     from engine.linked_documents import safety
     f._fetch_public_document = lambda *a, **k: safety.fetch_public_document(*a, resolve=resolve, **k)
     return f
@@ -205,3 +205,22 @@ def test_a_robots_txt_that_mentions_captcha_paths_does_not_block_the_site():
     f = _fetcher(handler)
     assert f("https://acme.com/investors", "html").outcome == "ok"
     assert f("https://acme.com/captcha/x", "html").outcome == "refused"
+
+
+def test_a_busy_site_is_retried_after_the_wait_it_asks_for_then_given_up():
+    calls, waits = [], []
+
+    def handler(req):
+        calls.append(req.url.path)
+        if req.url.path == "/robots.txt":
+            return httpx.Response(404)
+        if req.url.path == "/once" and calls.count("/once") == 1:
+            return httpx.Response(429, headers={"Retry-After": "3"})
+        if req.url.path == "/always":
+            return httpx.Response(503)
+        return httpx.Response(200, text="<a href='/x.pdf'>x</a>")
+
+    f = _fetcher(handler, sleep=waits.append)
+    assert f("https://acme.com/once", "html").outcome == "ok" and waits == [3.0]
+    assert f("https://acme.com/always", "html").outcome == "refused"
+    assert calls.count("/always") == 3

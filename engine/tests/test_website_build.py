@@ -71,3 +71,24 @@ def test_a_website_pass_that_crashes_still_leaves_the_library_indexed(tmp_path):
     res = build_library("500001", "ACME", tmp_path, [RESULTS], 1, _bse(), website="acme.com", website_get=boom)
     assert res.website["status"] == "failed"
     assert (tmp_path / "ACME" / "INDEX.md").exists() and (tmp_path / "ACME" / "library.json").exists()
+
+
+def test_the_website_goes_first_and_bse_skips_a_file_the_site_already_gave(tmp_path):
+    from engine.tests.test_library import AR, _full_client
+    order = []
+    bse = _full_client()
+    real_get = bse._get
+    bse._get = lambda *a, **k: (order.append("bse"), real_get(*a, **k))[1]
+    pages = {"https://acme.com/": b'<a href="/annual-report-2024-25.pdf">Annual Report 2024-25</a>',
+             "https://acme.com/annual-report-2024-25.pdf": b"%PDF-1.7 one"}   # same bytes as BSE's ar-1
+
+    def get(url, expected):
+        order.append("site")
+        return Page("ok", pages[url]) if url in pages else Page("error", reason="HTTP 404")
+
+    res = build_library("532790", "TANLA", tmp_path, [AR], 5, bse, website="acme.com", website_get=get)
+    assert order.index("site") < order.index("bse")
+    assert "ar-1" in res.skipped and "ar-2" in res.downloaded
+    assert len(list((tmp_path / "TANLA").rglob("*.pdf"))) == 2
+    again = refresh_library(tmp_path / "TANLA", "532790", [AR], 5, _full_client(), website_get=get)
+    assert again.downloaded == [] and len(list((tmp_path / "TANLA").rglob("*.pdf"))) == 2

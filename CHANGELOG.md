@@ -8,19 +8,24 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 - **The company's own investor pages as a second source.** An optional "Company website" field
-  when you build a library. FilingForge reads the investor pages on that site and saves their
-  annual reports, results, presentations, transcripts, credit ratings, merger papers and
-  management-change notices into the same library, with the same clean Markdown. An identical
-  copy of a file already in the library (from BSE or an earlier run) is not saved again; a
-  differently-compressed copy of the same report can still appear twice. It reads only the company's own
-  domain and the file hosts it uses, says who it is in its User-Agent, obeys `robots.txt`, pauses
-  between requests, and stops for that site at the first refusal (403/429/503, a bot check, a
-  CAPTCHA, which it never tries to solve). Exchange-hosted files are recorded and left to the
+  when you build a library. FilingForge reads the investor pages on that site first and saves
+  their annual reports, results, presentations, transcripts, credit ratings, merger papers and
+  management-change notices into the same library, with the same clean Markdown. BSE then fills
+  in whatever the site did not give. An identical copy of a file already in the library is not
+  saved again, in either direction; a differently-compressed copy of the same report can still
+  appear twice. It reads only the company's own domain and the file hosts it uses, says who it
+  is in its User-Agent, obeys `robots.txt`, retries a busy answer (429/503) after the wait the
+  site asks for, and stops for that site at a refusal (401/403, a bot check, a CAPTCHA, which it
+  never tries to solve, or still busy after two retries). Exchange-hosted files are recorded and left to the
   BSE source. Only HTTPS and public addresses are fetched. A date is used only when the
   document's title states a full day; other files go under "undated". Refresh repeats the
   website.
 
 ### Fixed
+- **No deliberate pause between BSE requests.** FilingForge now runs at normal speed and
+  only waits when BSE says it is busy (429/5xx, honouring Retry-After up to 30 seconds).
+- **The update banner no longer sits at 0%.** Progress shows in megabytes when the download
+  size is unknown, and a stalled download gives up after 10 minutes instead of hanging.
 - Refresh repeats what built the library: the same company by its saved BSE code (a folder named
   "MM" could otherwise match a company other than M&M), the same categories and the same
   website. Before, Refresh from the Library view pulled every BSE category.

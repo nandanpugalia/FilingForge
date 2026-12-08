@@ -5,9 +5,10 @@ PDFs there (annual reports, results, presentations, transcripts, ratings, merger
 management changes) and save them into the same library, with the same clean `.md`.
 
 Rules, built in:
-- Honest and polite: a plain FilingForge User-Agent, robots.txt obeyed, one request at a
-  time with a pause between them.
-- A refusal (401/403/429/503, a CAPTCHA or bot-check page) ends that site for this run.
+- Honest: a plain FilingForge User-Agent, robots.txt obeyed, one request at a time, at
+  normal speed. A busy answer (429/503) is retried after the wait the site asks for (capped).
+- A refusal (401/403, a CAPTCHA or bot-check page, or still busy after retries) ends that
+  site for this run.
   Nothing is retried another way and no CAPTCHA is ever solved.
 - Only the company's own domain and the file hosts it uses are fetched. Exchange-hosted
   files (BSE, NSE, MSEI) are written down as links and never fetched here: the BSE
@@ -21,7 +22,6 @@ from __future__ import annotations
 import hashlib
 import html
 import json
-import random
 import re
 import time
 import urllib.parse as up
@@ -39,8 +39,7 @@ from .organiser import _atomic_write_text, already_have, record_seen, save_filin
 from .progress import ProgressCallback, ProgressEvent, emit
 
 MAX_PAGES, MAX_FILES = 40, 400
-GAP, JITTER = 1.5, 0.5                 # seconds between requests to the site
-MAX_CRAWL_DELAY = 10.0
+BUSY_RETRIES, MAX_RETRY_AFTER = 2, 30.0   # a 429/503 is retried twice, waiting as asked (capped)
 USER_AGENT = "FilingForge (open-source filing library; +https://github.com/nandanpugalia/FilingForge)"
 LEDGER = ".filingforge_website.json"   # hidden per-company record of links already read
 
@@ -151,36 +150,35 @@ def links(body: str, base: str):
 class PoliteFetcher:
     """One site, one request at a time, robots.txt obeyed, refusals reported, never disguised."""
 
-    def __init__(self, start: str, *, client: Optional[httpx.Client] = None, gap: float = GAP,
+    def __init__(self, start: str, *, client: Optional[httpx.Client] = None,
                  sleep: Callable[[float], None] = time.sleep):
         from .linked_documents.safety import fetch_public_document
         self._fetch_public_document = fetch_public_document
         self._client = client or httpx.Client(timeout=httpx.Timeout(30.0, connect=10.0))
         self._own_client = client is None
         self._own = domain(up.urlsplit(start).hostname or "")
-        self._gap, self._sleep, self._last = gap, sleep, 0.0
+        self._sleep = sleep
         self._robots: Optional[urllib.robotparser.RobotFileParser] = None
         self._start = start
 
     def _allowed_host(self, host: str) -> bool:
         return not exchange(host) and (domain(host) == self._own or host.endswith(FILE_HOSTS))
 
-    def _wait(self) -> None:
-        pause = self._last + self._gap + random.uniform(0, JITTER) - time.monotonic()
-        if pause > 0:
-            self._sleep(pause)
-        self._last = time.monotonic()
-
     def _raw(self, url: str, expected: str, scan: bool = True) -> Page:
-        self._wait()
-        try:
-            doc = self._fetch_public_document(self._client, url, expected=expected,
-                                              allow_host=self._allowed_host, user_agent=USER_AGENT)
-        except httpx.HTTPStatusError as e:
-            code = e.response.status_code
-            return Page("refused" if code in REFUSAL_STATUS else "error", reason=f"HTTP {code}")
-        except (httpx.HTTPError, ValueError, OSError) as e:
-            return Page("error", reason=type(e).__name__)
+        for attempt in range(BUSY_RETRIES + 1):
+            try:
+                doc = self._fetch_public_document(self._client, url, expected=expected,
+                                                  allow_host=self._allowed_host, user_agent=USER_AGENT)
+                break
+            except httpx.HTTPStatusError as e:
+                code = e.response.status_code
+                if code in (429, 503) and attempt < BUSY_RETRIES:
+                    asked = str(e.response.headers.get("Retry-After") or "").strip()
+                    self._sleep(min(float(asked), MAX_RETRY_AFTER) if asked.isdigit() else 2.0 * (attempt + 1))
+                    continue
+                return Page("refused" if code in REFUSAL_STATUS else "error", reason=f"HTTP {code}")
+            except (httpx.HTTPError, ValueError, OSError) as e:
+                return Page("error", reason=type(e).__name__)
         if scan and expected == "html" and REFUSAL.search(doc.body[:20000].decode("utf-8", "replace")):
             return Page("refused", reason="bot check page")
         return Page("ok", doc.body)
@@ -193,9 +191,6 @@ class PoliteFetcher:
             self._robots.parse(r.body.decode("utf-8", "replace").splitlines() if r.outcome == "ok" else [])
             if r.outcome == "refused":          # robots.txt itself refused: read nothing from this site
                 self._robots.disallow_all = True
-            delay = self._robots.crawl_delay("FilingForge")
-            if delay:
-                self._gap = max(self._gap, min(float(delay), MAX_CRAWL_DELAY))
         return self._robots.can_fetch("FilingForge", url)
 
     def __call__(self, url: str, expected: str) -> Page:
