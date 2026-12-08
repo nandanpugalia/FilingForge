@@ -83,7 +83,7 @@ it("LibraryOverlay: Refresh + Add company are wired", async () => {
   const onAddCompany = vi.fn();
   render(<LibraryOverlay root="/root" onOpen={() => {}} onRefresh={onRefresh} onAddCompany={onAddCompany} onClose={() => {}} />);
   await userEvent.click(await screen.findByRole("button", { name: /Refresh/i }));
-  expect(onRefresh).toHaveBeenCalledWith("TANLA");
+  expect(onRefresh).toHaveBeenCalledWith(expect.objectContaining({ ticker: "TANLA" }));
   await userEvent.click(screen.getByRole("button", { name: /Add company/i }));
   expect(onAddCompany).toHaveBeenCalled();
 });

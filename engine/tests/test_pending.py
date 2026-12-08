@@ -107,6 +107,17 @@ def test_tampered_pending_folder_is_rejected_without_escaping_company(tmp_path):
     assert not (tmp_path / "outside").exists()
 
 
+def test_one_invalid_entry_does_not_hide_the_valid_ones(tmp_path):
+    company = tmp_path / "KFINTECH"
+    company.mkdir()
+    bad = {**item("news-2").__dict__, "folder": "../../outside"}
+    ledger = company / ".filingforge_pending.json"
+    ledger.write_text(json.dumps({"version": 1, "items": [item().__dict__, bad]}),
+                      encoding="utf-8")
+
+    assert list_pending(company) == [item()]
+
+
 def make_pdf(text: str = "Complete annual report with substantive financial discussion", *,
              pages: int = 4, link: str | None = None) -> bytes:
     writer = PdfWriter()

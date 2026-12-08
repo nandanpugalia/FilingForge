@@ -46,7 +46,7 @@ def start_build(req: BuildRequest, request: Request) -> dict:
     request.app.state.library_root = req.dest
     job = mgr.create()
     work = run_build(req.scrip_code, req.ticker, req.dest, req.everything, req.categories, req.years,
-                     should_cancel=job.cancel_event.is_set)
+                     should_cancel=job.cancel_event.is_set, website=req.website)
     mgr.start(job, work)
     return JobCreated(job_id=job.id).model_dump()
 

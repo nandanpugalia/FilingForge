@@ -12,6 +12,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
+from .errors import FilingForgeError
 from .models import Filing
 
 _SEEN_FILE = ".filingforge_index.json"   # hidden per-company dedup ledger (news_ids seen)
@@ -69,7 +70,12 @@ def _atomic_write_text(path: Path, text: str) -> None:
 
 
 def company_dir(root: Path, ticker: str) -> Path:
-    safe = re.sub(r"[^A-Za-z0-9_-]", "", ticker.upper())
+    """The company's folder: always a direct child of the library root.
+    A name that cleans up to nothing ('..', '!!!') would otherwise point at the root itself."""
+    safe = re.sub(r"[^A-Za-z0-9_-]", "", str(ticker).upper())
+    if not safe:
+        raise FilingForgeError(f"unusable company folder name: {ticker!r}",
+                               "That company name can't be used as a folder. Pick the company again from search.")
     return Path(root) / safe
 
 
@@ -221,18 +227,26 @@ def remove_seen(company: Path, news_id: str) -> None:
 
 
 def already_have(company: Path, filing: Filing) -> bool:
-    return filing.news_id in load_seen(company)
+    seen = load_seen(company)
+    return filing.news_id in seen or any(alias in seen for alias in filing.aliases)
 
 
-def save_library_config(company: Path, category_keys: list[str], everything: bool) -> None:
+def save_library_config(company: Path, category_keys: list[str], everything: bool,
+                        scrip_code: Optional[str] = None, website: Optional[str] = None) -> None:
     """Record which categories built this library, so a later refresh can honour the same
     choice instead of silently applying new smart defaults (which would drop filings the
-    user previously pulled). Written on every successful build."""
+    user previously pulled). Written on every successful build. The BSE scrip code lets a
+    refresh find the same company without searching by folder name ('MM' is not M&M); the
+    website, when given, is the company's own site that a refresh collects from again.
+    Atomic: a half-written file would read as 'old library' and widen the next refresh."""
     company = Path(company)
     company.mkdir(parents=True, exist_ok=True)
-    (company / _CONFIG_FILE).write_text(
-        json.dumps({"version": 1, "categories": sorted(category_keys),
-                    "everything": bool(everything)}, indent=2))
+    data = {"version": 1, "categories": sorted(category_keys), "everything": bool(everything)}
+    if scrip_code:
+        data["scrip_code"] = str(scrip_code)
+    if website:
+        data["website"] = website
+    _atomic_write_text(company / _CONFIG_FILE, json.dumps(data, indent=2))
 
 
 def load_library_config(company: Path) -> Optional[dict]:

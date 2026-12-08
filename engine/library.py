@@ -9,9 +9,11 @@ import re
 import httpx
 from .bse_client import BSEClient
 from .models import CategorySpec, LibraryResult, PendingDocument
-from .fetcher import list_all_filings, download_filing, filing_attachment_url
+from .fetcher import list_all_filings, download_filing, filing_attachment_url, ListingCancelled
 from .organiser import (company_dir, save_filing, save_markdown, clean_partials,
-                        already_have, filing_label, record_seen, save_library_config)
+                        already_have, filing_label, record_seen, save_library_config,
+                        load_library_config)
+from .investor_pages import collect_investor_pages
 from .converter import pdf_to_markdown
 from .indexer import build_index, build_master_index, count_documents
 from .report_helper import write_report_helper
@@ -82,12 +84,19 @@ def _is_cover(context: DocumentContext, pdf: bytes) -> bool:
 
 def _process(company, scrip_code, ticker, specs, years, client, on_progress, everything,
              should_cancel: CancelFn = None, issuer_fetch=None,
-             link_validator: LinkValidator = validate_public_https_url):
+             link_validator: LinkValidator = validate_public_https_url,
+             website: Optional[str] = None, website_get=None):
     res = LibraryResult()
+    # A website given now wins; otherwise a refresh reuses the one the library was built with.
+    website = (website or "").strip() or (load_library_config(company) or {}).get("website")
     recover_pending_import(company)
     clean_partials(company)   # clear any *.part left by a prior interrupted run
     emit(on_progress, ProgressEvent("list", 0, 1, "Finding filings on BSE…"))
-    filings = list_all_filings(scrip_code, specs, years, client, everything=everything)
+    try:
+        filings = list_all_filings(scrip_code, specs, years, client, everything=everything,
+                                   should_cancel=should_cancel)
+    except ListingCancelled:
+        filings, res.cancelled = [], True
     total = len(filings)
     issuer_client: httpx.Client | None = None
 
@@ -149,6 +158,17 @@ def _process(company, scrip_code, ticker, specs, years, client, on_progress, eve
     finally:
         if issuer_client is not None:
             issuer_client.close()
+    if website and not res.cancelled:
+        try:
+            web = collect_investor_pages(company, website, get=website_get, on_progress=on_progress,
+                                         should_cancel=should_cancel, oldest_year=date.today().year - years)
+        except ValueError:          # not a usable website address: the BSE library still stands
+            res.website = {"status": "invalid", "saved": 0, "reason": "not a website address"}
+            website = None
+        else:
+            res.downloaded.extend(web.saved)
+            res.website = {"status": web.status, "saved": len(web.saved), "reason": web.reason}
+            res.cancelled = res.cancelled or web.status == "cancelled"
     # Whether finished or cancelled, leave the library consistent: drop any stray *.part,
     # then rebuild the indexes + helper over exactly what is fully on disk.
     clean_partials(company)
@@ -160,7 +180,8 @@ def _process(company, scrip_code, ticker, specs, years, client, on_progress, eve
     # remember what categories built this library so a later refresh honours the same choice
     # (not a fresh set of smart defaults that would silently drop filings). everything=True →
     # record [] so the loader's None-vs-[] distinction stays clean.
-    save_library_config(company, [s.key for s in specs] if not everything else [], everything)
+    save_library_config(company, [s.key for s in specs] if not everything else [], everything,
+                        scrip_code=scrip_code, website=website)
     # Report the complete persisted state, not just what happened to be inside
     # this build's year/category scope. This keeps refreshes and restarts honest.
     res.pending = list_pending(company)
@@ -190,16 +211,18 @@ def preview_library(scrip_code, root, ticker, specs, years, client, *, everythin
 
 def build_library(scrip_code, ticker, root, specs, years, client, on_progress=None,
                   *, everything=False, should_cancel: CancelFn = None,
-                  issuer_fetch=None, link_validator: LinkValidator = validate_public_https_url):
+                  issuer_fetch=None, link_validator: LinkValidator = validate_public_https_url,
+                  website: Optional[str] = None, website_get=None):
     company = company_dir(Path(root).expanduser(), ticker)
     company.mkdir(parents=True, exist_ok=True)
     return _process(company, scrip_code, ticker, specs, years, client, on_progress, everything,
-                    should_cancel, issuer_fetch, link_validator)
+                    should_cancel, issuer_fetch, link_validator, website, website_get)
 
 
 def refresh_library(company, scrip_code, specs, years, client, on_progress=None,
                     *, everything=False, should_cancel: CancelFn = None,
-                    issuer_fetch=None, link_validator: LinkValidator = validate_public_https_url):
+                    issuer_fetch=None, link_validator: LinkValidator = validate_public_https_url,
+                    website: Optional[str] = None, website_get=None):
     company = Path(company).expanduser()
     return _process(company, scrip_code, company.name, specs, years, client, on_progress, everything,
-                    should_cancel, issuer_fetch, link_validator)
+                    should_cancel, issuer_fetch, link_validator, website, website_get)

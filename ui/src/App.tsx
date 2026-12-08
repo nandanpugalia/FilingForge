@@ -4,7 +4,7 @@ import { reducer, initialState } from "./flow";
 import { startBuild, subscribeBuildEvents, getStatus, openFolder, getLibrary, getPending, resolve, cancelBuild, reportUrl, engineInfo, importPendingPdf } from "./api";
 import { loadSettings, saveSettings, isFirstRun } from "./settings";
 import { tickerFor } from "./lib/ticker";
-import type { BuildScope, BuildResult, PendingDocument, Settings } from "./types";
+import type { BuildScope, BuildResult, Candidate, PendingDocument, Settings } from "./types";
 import { TitleBar } from "./components/TitleBar";
 import { SearchField } from "./components/SearchField";
 import { ConfigPanel } from "./components/ConfigPanel";
@@ -201,15 +201,24 @@ export default function App() {
           } catch (e) { dispatch({ type: "FAIL", message: (e as Error).message }); }
         }}
         onAddCompany={() => { setOverlay(null); dispatch({ type: "RESET" }); }}
-        onRefresh={async (ticker) => {
+        onRefresh={async (item) => {
           setOverlay(null);
+          const ticker = item.ticker;
+          // Repeat what built this library: the same company (by its saved BSE code, since a
+          // folder name like "MM" can match another company), the same categories, same website.
+          const saved = { everything: item.everything ?? true, categories: item.categories ?? [],
+                          ...(item.website ? { website: item.website } : {}) };
           try {
-            const cands = await resolve(ticker);
-            const c = cands.find((x) => x.symbol === ticker) || cands.find((x) => x.is_primary) || cands[0];
+            let c: Candidate | undefined;
+            if (item.scrip_code) {
+              c = { scrip_code: item.scrip_code, company: ticker, is_primary: true, symbol: ticker };
+            } else {
+              const cands = await resolve(ticker);
+              c = cands.find((x) => x.symbol === ticker) || cands.find((x) => x.is_primary) || cands[0];
+            }
             if (!c) { dispatch({ type: "RESET" }); return; }
             dispatch({ type: "PICK_COMPANY", candidate: c });
-            build({ scrip_code: c.scrip_code, ticker, dest: settings.dest,
-                    years: settings.years, everything: true, categories: [] });
+            build({ scrip_code: c.scrip_code, ticker, dest: settings.dest, years: settings.years, ...saved });
           } catch (e) { dispatch({ type: "FAIL", message: (e as Error).message }); }
         }} />}
       {overlay === "report" && <ReportOverlay screen={state.phase} onClose={() => setOverlay(null)} />}

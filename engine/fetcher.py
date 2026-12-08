@@ -1,5 +1,6 @@
 """List + download BSE filings (endpoints confirmed in spike). Pure over the BSEClient seam."""
 from __future__ import annotations
+from dataclasses import replace
 from datetime import date, timedelta
 from .bse_client import BSEClient
 from .errors import BSEUnavailableError, DownloadError, FilingForgeError
@@ -43,8 +44,17 @@ def _classify(row: dict, specs: list[CategorySpec], everything: bool):
 _WINDOW_DAYS = 365  # Longer requests can silently return no BSE announcements.
 
 
+class ListingCancelled(Exception):
+    """The user pressed Stop while filings were still being listed."""
+
+
+def _check_cancel(should_cancel) -> None:
+    if should_cancel is not None and should_cancel():
+        raise ListingCancelled()
+
+
 def list_filings(scrip_code: str, specs: list[CategorySpec], years: int, client: BSEClient,
-                 *, everything: bool = False) -> list[Filing]:
+                 *, everything: bool = False, should_cancel=None) -> list[Filing]:
     """Fetch the selected history in BSE-safe windows, newest first.
 
     Inclusive windows share their boundary day so no date is skipped. BSE news
@@ -57,14 +67,14 @@ def list_filings(scrip_code: str, specs: list[CategorySpec], years: int, client:
     while end > floor:
         start = max(floor, end - timedelta(days=_WINDOW_DAYS))
         for filing in _list_window(scrip_code, specs, start, end, client,
-                                   everything=everything):
+                                   everything=everything, should_cancel=should_cancel):
             filings.setdefault(filing.news_id, filing)
         end = start
     return sorted(filings.values(), key=lambda f: f.date, reverse=True)
 
 
 def _list_window(scrip_code: str, specs: list[CategorySpec], start: date, end: date,
-                 client: BSEClient, *, everything: bool) -> list[Filing]:
+                 client: BSEClient, *, everything: bool, should_cancel=None) -> list[Filing]:
     base = {"strCat": "-1", "subcategory": "-1", "strSearch": "P", "strType": "C",
             "strScrip": str(scrip_code),
             "strPrevDate": start.strftime("%Y%m%d"), "strToDate": end.strftime("%Y%m%d")}
@@ -72,6 +82,7 @@ def _list_window(scrip_code: str, specs: list[CategorySpec], start: date, end: d
     scanned = 0
     total = None
     for pageno in range(1, _MAX_PAGES + 1):
+        _check_cancel(should_cancel)          # Stop works between pages, not only between downloads
         payload = client.get_json(ANN_URL, {**base, "pageno": str(pageno)}, require_table=True)
         rows = payload["Table"] or []
         reported = _reported_total(payload)
@@ -99,6 +110,10 @@ def _list_window(scrip_code: str, specs: list[CategorySpec], start: date, end: d
                 break
         elif len(rows) < 10:
             break
+    else:
+        if total is None:            # every page full and no count to check against: never call it complete
+            raise BSEUnavailableError(f"BSE listing at {ANN_URL} ran past {_MAX_PAGES} pages",
+                                      endpoint=ANN_URL, page=_MAX_PAGES)
     if total is not None and scanned < total:
         raise BSEUnavailableError(f"incomplete BSE listing at {ANN_URL} page {pageno}: "
                                   f"received {scanned} of {total} rows", endpoint=ANN_URL, page=pageno)
@@ -156,7 +171,7 @@ def list_annual_reports(scrip_code: str, client: BSEClient, *, years: int | None
 
 
 def list_all_filings(scrip_code: str, specs: list[CategorySpec], years: int,
-                     client: BSEClient, *, everything: bool = False) -> list[Filing]:
+                     client: BSEClient, *, everything: bool = False, should_cancel=None) -> list[Filing]:
     """Both BSE filing sources as one listing, the overlap counted once.
 
     Announcements only carry annual reports from 2015 (LODR Reg. 34(1)); the
@@ -167,7 +182,8 @@ def list_all_filings(scrip_code: str, specs: list[CategorySpec], years: int,
     The archive is only read when annual reports are actually wanted, and an
     archive outage degrades to announcements-only rather than failing the pull.
     """
-    filings = list_filings(scrip_code, specs, years, client, everything=everything)
+    filings = list_filings(scrip_code, specs, years, client, everything=everything,
+                           should_cancel=should_cancel)
     if not (everything or any(s.key == "annual_report" for s in specs)):
         return filings
 
@@ -177,16 +193,24 @@ def list_all_filings(scrip_code: str, specs: list[CategorySpec], years: int,
     # attachment alone is not enough. The filing date is identical to the day in
     # every observed overlap, and is the stable identity.
     have_dates = {f.date for f in filings if f.folder == "annual-reports"}
+    _check_cancel(should_cancel)
     try:
         archived = list_annual_reports(scrip_code, client, years=years)
     except FilingForgeError:
         return filings                      # archive down → keep what we have
-    filings.extend(
-        f for f in archived
-        if _attachment_id(f.attachment) not in have_attachments
-        and f.date not in have_dates
-    )
-    return filings
+    twins: dict[str, str] = {}           # announcement key -> the archive id for the same report
+    for f in archived:
+        if _attachment_id(f.attachment) in have_attachments:
+            twins[_attachment_id(f.attachment)] = f.news_id
+        elif f.date in have_dates:
+            twins[f.date] = f.news_id
+        else:
+            filings.append(f)
+    # A library first filled from the archive saved these reports under the archive id;
+    # carrying it as an alias stops a refresh downloading the same report again.
+    return [replace(f, aliases=(twin,)) if f.folder == "annual-reports" and not f.news_id.startswith("AR-")
+            and (twin := twins.get(_attachment_id(f.attachment)) or twins.get(f.date)) else f
+            for f in filings]
 
 
 def _attachment_id(attachment: str) -> str:

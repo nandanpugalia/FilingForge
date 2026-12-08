@@ -75,7 +75,8 @@ class JobManager:
 
 
 def run_build(scrip_code: str, ticker: str, dest: str, everything: bool, categories: list[str],
-              years: int, should_cancel: Optional[Callable[[], bool]] = None) -> WorkFn:
+              years: int, should_cancel: Optional[Callable[[], bool]] = None,
+              website: Optional[str] = None) -> WorkFn:
     """Return a WorkFn that performs the real engine build. Imported lazily so tests that
     monkeypatch this never construct a real BSEClient. The returned closure is what the
     JobManager runs in its thread. `should_cancel` (the job's cancel_event.is_set) lets a
@@ -94,12 +95,14 @@ def run_build(scrip_code: str, ticker: str, dest: str, everything: bool, categor
                 on_progress({"stage": ev.stage, "current": ev.current, "total": ev.total,
                              "message": ev.message, "percent": ev.percent})
             res = build_library(scrip_code, ticker, Path(dest).expanduser(), specs, years, client,
-                                on_progress=bridge, everything=everything, should_cancel=should_cancel)
+                                on_progress=bridge, everything=everything, should_cancel=should_cancel,
+                                website=website)
             return {"downloaded": len(res.downloaded), "skipped": len(res.skipped),
                     "failed": len(res.failed),
                     "ready": res.ready,
                     "pending": [asdict(item) for item in res.pending],
-                    "cancelled": res.cancelled}
+                    "cancelled": res.cancelled,
+                    "website": res.website}
         finally:
             client.close()
 

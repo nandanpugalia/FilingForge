@@ -2,6 +2,7 @@
 companies. Always a full rebuild from disk, so neither can drift (idempotent)."""
 from __future__ import annotations
 from pathlib import Path
+from .organiser import _atomic_write_text
 
 
 def _titleize(folder_name: str) -> str:
@@ -54,15 +55,16 @@ def build_index(company: Path, ticker: str) -> Path:
             # within a year, newest date first (filename starts with YYYY-MM-DD)
             for pdf in sorted(by_year[year], key=lambda p: p.name, reverse=True):
                 stem = pdf.stem
-                d = stem[:10]
-                title = stem[11:].split("__")[0].replace("_", " ").strip() or pdf.name
+                dated = _year_of(pdf) != "Undated"
+                d = stem[:10] if dated else "undated"
+                title = (stem[11:] if dated else stem).split("__")[0].replace("_", " ").strip() or pdf.name
                 # link path RELATIVE TO COMPANY DIR (correct flat or nested);
                 # as_posix() → forward slashes so markdown links work on Windows too
                 rel = pdf.relative_to(company).as_posix()
                 lines.append(f"- **{d}** — {title}  ·  [`{rel}`]({rel})")
             lines.append("")
     path = company / "INDEX.md"
-    path.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
+    _atomic_write_text(path, "\n".join(lines).rstrip() + "\n")
     return path
 
 
@@ -90,7 +92,7 @@ def build_master_index(root: Path) -> Path:
         lines.append(f"- **[{c.name}]({c.name}/INDEX.md)** — {total} documents"
                      + (f" ({breakdown})" if breakdown else ""))
     path = root / "INDEX.md"
-    path.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
+    _atomic_write_text(path, "\n".join(lines).rstrip() + "\n")
     return path
 
 
@@ -122,8 +124,13 @@ def read_library(root: Path) -> list[dict]:
         # completion card after an app restart.
         from .pending import list_pending
         counts = _company_counts(c)
+        from .organiser import load_library_config
         report_rel = _find_report(c, root)
+        config = load_library_config(c) or {}
         out.append({"ticker": c.name, "counts": counts, "total": sum(counts.values()),
                     "pending": len(list_pending(c)),
-                    "hasReport": report_rel is not None, "reportRel": report_rel})
+                    "hasReport": report_rel is not None, "reportRel": report_rel,
+                    # what a refresh repeats: same company (by BSE code), same categories, same website
+                    "scrip_code": config.get("scrip_code"), "categories": config.get("categories"),
+                    "everything": config.get("everything", True), "website": config.get("website")})
     return out

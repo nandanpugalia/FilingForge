@@ -67,10 +67,10 @@ jobs:
             triple: x86_64-pc-windows-msvc
     runs-on: ${{ matrix.platform }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.11"
 
@@ -80,8 +80,9 @@ jobs:
           python scripts/check_release_version.py --tag "$RELEASE_TAG"
 
       - name: Set up Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
+          toolchain: stable
           targets: ${{ matrix.triple }}
 
       # NO Rust cache on release builds — deliberately. The cache caused TWO release bugs:
@@ -91,7 +92,7 @@ jobs:
       # it. Speed-caching belongs in the CI (test) workflow, never in the release pipeline.
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
 
@@ -111,7 +112,7 @@ jobs:
       # not notarized; the "Submit macOS app…" step below kicks off notarization async.
       - name: Build + publish (tauri-action)
         id: tauri
-        uses: tauri-apps/tauri-action@v0
+        uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -184,7 +185,7 @@ jobs:
 
       - name: Stash notarization id for the staple job
         if: matrix.platform == 'macos-latest'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: notarization-id
           path: notarization-id.txt
@@ -199,7 +200,7 @@ jobs:
     permissions:
       contents: write  # The new installer is still in a draft release.
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Download previous stable and new installers
         shell: pwsh
         env:
@@ -317,8 +318,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4        # for scripts/notarize_watch.sh
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4 (for scripts/notarize_watch.sh)
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: notarization-id
       - name: Poll Apple, staple, and re-upload the DMG

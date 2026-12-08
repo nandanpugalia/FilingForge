@@ -170,10 +170,8 @@ def test_cancel_stops_download_and_leaves_library_consistent(tmp_path):
 
 def test_cancel_after_first_keeps_completed_filings_whole(tmp_path):
     # cancel AFTER the first filing → exactly one complete (pdf+md), no .part remnants
-    calls = {"n": 0}
-    def cancel():
-        calls["n"] += 1
-        return calls["n"] > 1   # 1st check False (download #1), 2nd check True (stop)
+    def cancel():   # Stop is also checked while listing, so stop once the first PDF is saved
+        return any((tmp_path / "TANLA").rglob("*.pdf"))
     res = build_library("532790", "TANLA", tmp_path, [AR], years=5,
                         client=_full_client(), on_progress=None, should_cancel=cancel)
     assert res.cancelled is True

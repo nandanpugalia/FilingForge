@@ -77,6 +77,9 @@ class Filing:
     attachment: str
     folder: str
     category: str
+    # Other ids the same document was saved under (an annual report first saved from BSE's
+    # archive as AR-<scrip>-<year>, now listed as an announcement): seen under any → have it.
+    aliases: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -106,6 +109,7 @@ class LibraryResult:
     pending: list[PendingDocument] = field(default_factory=list)
     ready: int = 0
     cancelled: bool = False                 # user pressed Stop; library left consistent
+    website: Optional[dict] = None          # company-website pass: {status, saved, reason}, if one ran
 
     @property
     def total_attempted(self) -> int:

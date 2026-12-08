@@ -117,3 +117,18 @@ def test_an_unavailable_archive_does_not_lose_the_announcements():
     )
     out = list_all_filings("500495", [AR_SPEC, RESULTS_SPEC], 25, client)
     assert {"ann-ar-2026", "ann-res"} <= {f.news_id for f in out}
+
+
+def test_a_library_filled_from_the_archive_does_not_download_the_report_again(tmp_path):
+    # A library first built from the archive holds AR-<scrip>-<year>; the listing now
+    # prefers the announcement id, so that id is carried as an alias and counts as held.
+    from engine.models import Filing
+    from engine.organiser import already_have, record_seen
+
+    out = list_all_filings("500495", [AR_SPEC], 25, _client())
+    report = next(f for f in out if f.news_id == "ann-ar-2026")
+    assert report.aliases == ("AR-500495-2026",)
+    record_seen(tmp_path, Filing("AR-500495-2026", "2026-06-19", "Annual Report 2026", "x.pdf",
+                                 "annual-reports", "Annual Reports"))
+    assert already_have(tmp_path, report)
+    assert not any(f.aliases for f in out if f.news_id != "ann-ar-2026")
