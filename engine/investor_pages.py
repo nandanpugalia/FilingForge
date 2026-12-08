@@ -96,9 +96,9 @@ def public_date(text: str) -> str:
         found = [(m[1], m[2], m[3])]
     elif m := re.search(r"(?<!\d)([0-3]?\d)[-_./](0?[1-9]|1[0-2])[-_./](20\d\d)(?!\d)", t):
         found = [(m[3], m[2], m[1])]
-    elif m := re.search(rf"({'|'.join(MONTHS)})[a-z]*[-_ .]+([0-3]?\d)(?:st|nd|rd|th)?[-_ .,]+(20\d\d)", t):
+    elif m := re.search(rf"({'|'.join(MONTHS)})[a-z]*[-_ .]+([0-3]?\d)(?:\s?(?:st|nd|rd|th))?[-_ .,]+(20\d\d)", t):
         found = [(m[3], MONTHS.index(m[1]) + 1, m[2])]
-    elif m := re.search(rf"(?<!\d)([0-3]?\d)(?:st|nd|rd|th)?[-_ .]+({'|'.join(MONTHS)})[a-z]*[-_ .,]+(20\d\d)", t):
+    elif m := re.search(rf"(?<!\d)([0-3]?\d)(?:\s?(?:st|nd|rd|th))?[-_ .]+({'|'.join(MONTHS)})[a-z]*[-_ .,]+(20\d\d)", t):
         found = [(m[3], MONTHS.index(m[2]) + 1, m[1])]
     for y, mo, d in found:
         try:
@@ -310,10 +310,8 @@ def collect_investor_pages(company: Path, website: str, *, get: Optional[Get] = 
                       and not SKIP_PAGE.search(u.path + " " + text)):
                     queue.append(link)
 
-        todo = [x for x in files if x not in seen_links]
-        for link in todo[MAX_FILES:]:
-            note(link, f"over {MAX_FILES} files in one run")
-        todo = todo[:MAX_FILES]
+        # Over the cap: not written down, so the next refresh carries on where this one stopped.
+        todo = [x for x in files if x not in seen_links][:MAX_FILES]
         for i, link in enumerate(todo, 1):
             if cancelled():
                 return res

@@ -41,6 +41,8 @@ def test_public_date_only_when_the_title_states_a_full_day():
     assert ip.public_date("Press-Release-on-Oct-30-2026.pdf") == "2026-10-30"
     assert ip.public_date("IntimationSE20261105_for_meeting.pdf") == "2026-11-05"
     assert ip.public_date("outcome 05.11.2026") == "2026-11-05"
+    assert ip.public_date("04 th August 2026 Submission of Annual Report") == "2026-08-04"
+    assert ip.public_date("23 rd September 2025 Press Release") == "2025-09-23"
     assert ip.public_date("annual-report-2025-26.pdf") == "" and ip.public_date("report 2026/07") == ""
 
 
@@ -182,3 +184,13 @@ def test_the_fetcher_never_follows_a_redirect_to_an_exchange():
         return httpx.Response(404)
 
     assert _fetcher(handler)("https://acme.com/ar.pdf", "pdf").outcome == "error"
+
+
+def test_files_over_the_cap_are_left_for_the_next_run_not_forgotten(tmp_path, monkeypatch):
+    monkeypatch.setattr(ip, "MAX_FILES", 1)
+    get = site({"https://acme.com/": page(("/a-results-2022.pdf", "Results"), ("/b-results-2023.pdf", "Results")),
+                "https://acme.com/a-results-2022.pdf": pdf("a"), "https://acme.com/b-results-2023.pdf": pdf("b")})
+    first = ip.collect_investor_pages(tmp_path, "acme.com", get=get)
+    second = ip.collect_investor_pages(tmp_path, "acme.com", get=get)
+    assert len(first.saved) == 1 and len(second.saved) == 1
+    assert len(list(tmp_path.rglob("*.pdf"))) == 2

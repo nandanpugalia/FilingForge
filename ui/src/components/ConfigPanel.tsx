@@ -110,7 +110,7 @@ export function ConfigPanel({ company, settings, starting, onChangeCompany, onBu
         </ul>
       )}
 
-      <label className="website-field">Company website <span className="cat-sub">(optional)</span>
+      <label className="website-field"><span>Company website <span className="cat-sub">(optional)</span></span>
         <input type="text" inputMode="url" placeholder="e.g. sunpharma.com" value={website}
           onChange={(e) => setWebsite(e.target.value)} spellCheck={false} autoComplete="off" />
         <span className="cat-sub">Also collects reports, results and presentations from the company's own investor pages.</span>

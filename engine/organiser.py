@@ -13,6 +13,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional
 from .errors import FilingForgeError
+from .errors import FilingForgeError
 from .models import Filing
 
 _SEEN_FILE = ".filingforge_index.json"   # hidden per-company dedup ledger (news_ids seen)
@@ -142,7 +143,8 @@ def _safe_name(filing: Filing) -> str:
     source = semantic or filing.headline
     head = re.sub(r"[^A-Za-z0-9-]+", "_", source)[:60].strip("_")
     nid = re.sub(r"[^A-Za-z0-9-]+", "", filing.news_id)
-    return f"{filing.date}_{head or nid}__{nid}.pdf"
+    prefix = f"{filing.date}_" if filing.date else ""      # undated: no stray leading "_"
+    return f"{prefix}{head or nid}__{nid}.pdf"
 
 
 def _year_folder(filing: Filing) -> str:
