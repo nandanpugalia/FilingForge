@@ -59,7 +59,7 @@ export function SearchField({ onPick }: { onPick: (c: Candidate) => void }) {
         aria-activedescendant={items[active] ? `opt-${items[active].scrip_code}` : undefined}
         onChange={(e) => changeQuery(e.target.value)} onKeyDown={onKeyDown} />
       {err && <div className="error-inline">{err}</div>}
-      {showNoMatch && <div className="no-match">No company found.</div>}
+      {showNoMatch && <div className="no-match">Not on BSE. This company may be listed on NSE only.</div>}
       <ResultsDropdown items={items} activeIndex={active} onPick={onPick} />
     </div>
   );
