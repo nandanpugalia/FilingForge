@@ -22,6 +22,9 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   website.
 
 ### Fixed
+- **Search says why a company is missing.** When BSE has no match, search now says the
+  company may be listed on NSE only. Searching NEPHROCARE (its NSE symbol) now finds
+  Nephrocare Health Services on BSE.
 - **No deliberate pause between BSE requests.** FilingForge now runs at normal speed and
   only waits when BSE says it is busy (429/5xx, honouring Retry-After up to 30 seconds).
 - **The update banner no longer sits at 0%.** Progress shows in megabytes when the download
