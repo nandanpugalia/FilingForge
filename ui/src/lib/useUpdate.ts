@@ -24,7 +24,7 @@ export type UpdateState =
   | { phase: "checking" }
   | { phase: "uptodate" }
   | { phase: "available"; version: string; notes?: string }
-  | { phase: "downloading"; pct: number }
+  | { phase: "downloading"; pct: number | null; mb?: number }
   | { phase: "ready" }
   | { phase: "error"; message: string };
 
@@ -34,6 +34,12 @@ export type UpdateController = {
   dismiss: () => void;
   checkNow: () => void;
 };
+
+/** Banner state for a progress event: percent when the size is known, else MB so far. */
+export function progressState(downloaded: number, total: number | null): UpdateState {
+  return total ? { phase: "downloading", pct: Math.min(100, Math.floor(downloaded * 100 / total)) }
+               : { phase: "downloading", pct: null, mb: Math.floor(downloaded / 1_000_000) };
+}
 
 export function useUpdate(beta: boolean): UpdateController {
   const [state, setState] = useState<UpdateState>({ phase: "idle" });
@@ -65,7 +71,8 @@ export function useUpdate(beta: boolean): UpdateController {
   const install = useCallback(async () => {
     if (!isTauri()) return;
     setState({ phase: "downloading", pct: 0 });
-    const un1 = await listen<number>("update://progress", (e) => setState({ phase: "downloading", pct: e.payload }));
+    const un1 = await listen<{ downloaded: number; total: number | null }>("update://progress", (e) =>
+      setState(progressState(e.payload.downloaded, e.payload.total)));
     const un2 = await listen("update://done", () => setState({ phase: "ready" }));
     try { await invoke("install_update", { beta }); }
     catch (e) { setState({ phase: "error", message: String(e) }); }

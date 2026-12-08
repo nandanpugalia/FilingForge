@@ -13,3 +13,9 @@ it("auto-checks only when never checked, or >= 24h since the last check", () => 
   expect(shouldAutoCheck(now - 60_000, now)).toBe(false);                          // 1 min ago → skip
   expect(shouldAutoCheck(now, now)).toBe(false);                                   // just now → skip
 });
+
+it("download progress shows a percent with a size, and megabytes without one", async () => {
+  const { progressState } = await import("../lib/useUpdate");
+  expect(progressState(12_500_000, 25_000_000)).toEqual({ phase: "downloading", pct: 50 });
+  expect(progressState(12_500_000, null)).toEqual({ phase: "downloading", pct: null, mb: 12 });
+});
