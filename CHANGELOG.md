@@ -4,6 +4,61 @@ All notable changes to FilingForge are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to
 follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.26] — 2026-12-10
+
+### Added
+- **The company's own investor pages as a second source.** An optional "Company website" field
+  when you build a library. FilingForge reads the investor pages on that site first and saves
+  their annual reports, results, presentations, transcripts, credit ratings, merger papers and
+  management-change notices into the same library, with the same clean Markdown. BSE then fills
+  in whatever the site did not give. An identical copy of a file already in the library is not
+  saved again, in either direction; a differently-compressed copy of the same report can still
+  appear twice. It reads only the company's own domain and the file hosts it uses, says who it
+  is in its User-Agent, obeys `robots.txt`, retries a busy answer (429/503) after the wait the
+  site asks for, and stops for that site at a refusal (401/403, a bot check, a CAPTCHA, which it
+  never tries to solve, or still busy after two retries). Exchange-hosted files are recorded and left to the
+  BSE source. Only HTTPS and public addresses are fetched. A date is used only when the
+  document's title states a full day; other files go under "undated". Refresh repeats the
+  website.
+
+### Fixed
+- **Quarterly results filed only as a board-meeting outcome are now collected.** Many
+  companies file their results on BSE under "Board Meeting → Outcome of Board Meeting"
+  rather than "Result → Financial Results". With Financial Results ticked, an outcome that
+  says it approved the financial results now lands in `quarterly/` (unless a Financial
+  Results filing came the same day). Refresh picks up the missing quarters.
+- **Search says why a company is missing.** When BSE has no match, search now says the
+  company may be listed on NSE only. Searching NEPHROCARE (its NSE symbol) now finds
+  Nephrocare Health Services on BSE.
+- **No deliberate pause between BSE requests.** FilingForge now runs at normal speed and
+  only waits when BSE says it is busy (429/5xx, honouring Retry-After up to 30 seconds).
+- **The update banner no longer sits at 0%.** Progress shows in megabytes when the download
+  size is unknown, and a stalled download gives up after 10 minutes instead of hanging.
+- Refresh repeats what built the library: the same company by its saved BSE code (a folder named
+  "MM" could otherwise match a company other than M&M), the same categories and the same
+  website. Before, Refresh from the Library view pulled every BSE category.
+- Stop now works while filings are still being listed, not only between downloads.
+- An annual report saved from BSE's archive is no longer downloaded again when BSE also lists it
+  as an announcement.
+- A BSE listing that fills every page without a row count is reported as incomplete, not as a
+  full history. When BSE asks the app to wait (Retry-After), it waits, up to 30 seconds.
+- One damaged entry in the pending-documents list no longer hides the others.
+- `library.json` and `INDEX.md` are written atomically, so a crash can't leave them half-written.
+
+### Security
+- The local engine refuses requests whose Host is not `127.0.0.1`/`localhost`, so a website
+  can't drive the app by pointing its own domain at your computer (DNS rebinding).
+- Linked-document and website fetches check the address actually connected to, not only the
+  one looked up beforehand.
+- The MCP refresh tool stays inside the library folder; a company name that cleans up to
+  nothing (such as `..`) is refused everywhere.
+- GitHub Actions in the CI and release workflows are pinned to commit SHAs, with Dependabot
+  proposing updates.
+
+### Removed
+- An old prototype copy of the linked-document code (`spike/linked_document/`) and two unused
+  images.
+
 ## [0.1.25] — 2026-12-03
 
 ### Fixed

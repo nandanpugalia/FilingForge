@@ -142,3 +142,17 @@ it("resumes a persisted pending PDF from the library after an app restart", asyn
   expect(await screen.findByRole("heading", { name: "Library ready" })).toBeInTheDocument();
   expect(screen.getByText("KFINTECH")).toBeInTheDocument();
 });
+
+it("Library Refresh repeats the saved company code, categories and website — no search by folder name", async () => {
+  vi.spyOn(api, "getLibrary").mockResolvedValue([{ ticker: "MM", total: 3, counts: { quarterly: 3 }, hasReport: false,
+    reportRel: null, scrip_code: "500520", categories: ["results"], everything: false, website: "mahindra.com" }]);
+  const resolve = vi.spyOn(api, "resolve").mockResolvedValue([]);
+  const start = vi.spyOn(api, "startBuild").mockResolvedValue("j1");
+  vi.spyOn(api, "subscribeBuildEvents").mockImplementation(() => ({ close: () => {} }));
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: /library/i }));
+  await userEvent.click(await screen.findByRole("button", { name: /Refresh/i }));
+  expect(resolve).not.toHaveBeenCalled();
+  expect(start).toHaveBeenCalledWith(expect.objectContaining({
+    scrip_code: "500520", ticker: "MM", everything: false, categories: ["results"], website: "mahindra.com" }));
+});

@@ -100,3 +100,36 @@ def test_fetches_a_bounded_public_response():
     assert document.url == "https://example.com/reports"
     assert document.content_type == "text/html"
     assert document.body == b"<html>ok</html>"
+
+
+def test_refuses_when_the_connected_peer_is_not_public():
+    # DNS rebinding: the pre-check saw a public address, the socket landed on loopback
+    safety = import_module("engine.linked_documents.safety")
+
+    class LoopbackStream:
+        def get_extra_info(self, name):
+            return ("127.0.0.1", 443) if name == "server_addr" else None
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=b"secret", extensions={"network_stream": LoopbackStream()})
+
+    with httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=False) as client:
+        with pytest.raises(safety.UnsafeUrl, match="non-public"):
+            safety.fetch_public_document(client, "https://example.com/r", expected="html",
+                                         resolve=public_dns)
+
+
+def test_allow_host_blocks_a_redirect_to_another_host():
+    safety = import_module("engine.linked_documents.safety")
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.url.host)
+        return httpx.Response(302, headers={"Location": "https://other.example/r"})
+
+    with httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=False) as client:
+        with pytest.raises(safety.UnsafeUrl, match="host not allowed"):
+            safety.fetch_public_document(client, "https://Example.com/r", expected="html",
+                                         resolve=public_dns,
+                                         allow_host=lambda host: host == "example.com")
+    assert seen == ["example.com"]

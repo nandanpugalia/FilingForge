@@ -8,6 +8,7 @@ const PHASES: Record<string, string> = {
   download: "Gathering filings",
   convert: "Converting to clean Markdown",
   index: "Building your index",
+  website: "Reading the company's website",
 };
 function phaseLabel(stage?: string): string {
   return (stage && PHASES[stage]) || "Working";

@@ -79,14 +79,40 @@ def validate_public_https_url(
             parsed_address = ipaddress.ip_address(address)
         except ValueError as exc:
             raise UnsafeUrl("resolver returned an invalid address") from exc
-        if (
-            not parsed_address.is_global
-            or parsed_address.is_multicast
-            or parsed_address.is_reserved
-            or parsed_address.is_unspecified
-        ):
+        if not _is_public(parsed_address):
             raise UnsafeUrl("hostname resolves to a non-public address")
     return url
+
+
+def _is_public(address: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    return (
+        address.is_global
+        and not address.is_multicast
+        and not address.is_reserved
+        and not address.is_unspecified
+    )
+
+
+def _check_peer(client: httpx.Client, response: httpx.Response) -> None:
+    """Refuse if the socket we actually connected to is not public (DNS can change between
+    the pre-check and the connect). Skipped when the transport does not report a peer."""
+    # shortcut: uses httpx's private _transport_for_url; through a proxy the peer is the
+    # proxy itself, so only the pre-check applies there. Revisit if httpx renames it.
+    transport_for_url = getattr(client, "_transport_for_url", None)
+    if transport_for_url is not None and transport_for_url(response.request.url) is not client._transport:
+        return
+    try:
+        peer = response.extensions["network_stream"].get_extra_info("server_addr")
+    except Exception:
+        return
+    if not peer:
+        return
+    try:
+        address = ipaddress.ip_address(peer[0])
+    except ValueError as exc:
+        raise UnsafeUrl("connected to an invalid address") from exc
+    if not _is_public(address):
+        raise UnsafeUrl("connected to a non-public address")
 
 
 def fetch_public_document(
@@ -96,15 +122,20 @@ def fetch_public_document(
     expected: Literal["html", "pdf", "json"],
     max_redirects: int = 3,
     resolve: Callable[[str], Iterable[str]] = resolve_host,
+    allow_host: Callable[[str], bool] | None = None,
+    user_agent: str = _USER_AGENT,
 ) -> HttpDocument:
     current = url
     maximum = PDF_MAX_BYTES if expected == "pdf" else HTML_MAX_BYTES
 
     for redirect_count in range(max_redirects + 1):
         validate_public_https_url(current, resolve=resolve)
-        request = client.build_request("GET", current, headers={"User-Agent": _USER_AGENT})
+        if allow_host is not None and not allow_host((urlsplit(current).hostname or "").lower()):
+            raise UnsafeUrl("host not allowed")
+        request = client.build_request("GET", current, headers={"User-Agent": user_agent})
         response = client.send(request, stream=True)
         try:
+            _check_peer(client, response)
             if response.status_code in _REDIRECT_STATUSES:
                 location = response.headers.get("Location")
                 if not location:

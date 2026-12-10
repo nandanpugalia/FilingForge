@@ -15,8 +15,9 @@ class CompanyNotFoundError(FilingForgeError):
     def __init__(self, name: str):
         super().__init__(
             technical=f"no BSE match for {name!r}",
-            user_message=f"We couldn't find a company called “{name}” on BSE. "
-                         "Check the spelling and try again.",
+            user_message=f"Not on BSE: we couldn't find “{name}”. Check the spelling. "
+                         "This company may be listed on NSE only (for example NSE SME), "
+                         "and FilingForge reads BSE filings.",
         )
 
 

@@ -3,7 +3,7 @@ import { getLibrary } from "../api";
 import type { LibraryItem } from "../types";
 import { useEscapeClose } from "../lib/useEscapeClose";
 export function LibraryOverlay({ root, onOpen, onRefresh, onAddCompany, onOpenReport, onCompletePending, onClose }: {
-  root: string; onOpen: (ticker: string) => void; onRefresh: (ticker: string) => void;
+  root: string; onOpen: (ticker: string) => void; onRefresh: (item: LibraryItem) => void;
   onAddCompany: () => void; onOpenReport?: (reportRel: string) => void;
   onCompletePending?: (item: LibraryItem) => void; onClose: () => void;
 }) {
@@ -40,7 +40,7 @@ export function LibraryOverlay({ root, onOpen, onRefresh, onAddCompany, onOpenRe
                 {(it.pending ?? 0) > 0 && onCompletePending && (
                   <button className="link" onClick={() => onCompletePending(it)}>Complete remaining ▸</button>
                 )}
-                <button className="link" onClick={() => onRefresh(it.ticker)} title="Pull new filings">Refresh ↻</button>
+                <button className="link" onClick={() => onRefresh(it)} title="Pull new filings">Refresh ↻</button>
                 {it.hasReport && it.reportRel && onOpenReport && (
                   <button className="link" onClick={() => onOpenReport(it.reportRel!)}>open report ▸</button>
                 )}

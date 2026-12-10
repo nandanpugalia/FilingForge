@@ -126,3 +126,24 @@ def test_refusing_to_refresh_a_company_that_is_not_in_the_library(monkeypatch, t
     out = refresh_company(tmp_path, "NOPE", client=object())
     assert out["status"] == "not_in_library"
     assert rec.refresh_args is None
+
+
+def test_refresh_never_leaves_the_library_folder(monkeypatch, tmp_path):
+    (tmp_path / "lib").mkdir()
+    (tmp_path / "Documents").mkdir()
+    rec = _Recorder([ESCORTS])
+    _patch(monkeypatch, rec)
+    for bad in ("../Documents", "..", "!!!"):
+        assert refresh_company(tmp_path / "lib", bad, client=object())["status"] == "not_in_library"
+    assert rec.refresh_args is None
+
+
+def test_refresh_uses_the_saved_bse_code_not_a_search_by_folder_name(monkeypatch, tmp_path):
+    import json
+    (tmp_path / "MM").mkdir()
+    (tmp_path / "MM" / "library.json").write_text(json.dumps(
+        {"version": 1, "categories": [], "everything": True, "scrip_code": "500520"}))
+    rec = _Recorder([ESCORTS])            # a search would find someone else
+    _patch(monkeypatch, rec)
+    assert refresh_company(tmp_path, "MM", client=object())["status"] == "refreshed"
+    assert rec.refresh_args["scrip_code"] == "500520"

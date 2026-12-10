@@ -27,6 +27,7 @@ class BuildRequest(BaseModel):
     years: int = Field(default=1, ge=1, le=25)
     everything: bool = True
     categories: list[str] = Field(default_factory=list)
+    website: Optional[str] = Field(default=None, max_length=300)   # the company's own site, optional
 
     @field_validator("categories")
     @classmethod

@@ -23,7 +23,8 @@ export function UpdateBanner({ state, install, dismiss }: {
           </span>
         </>
       )}
-      {state.phase === "downloading" && <span className="ub-msg">Downloading update… {state.pct}%</span>}
+      {state.phase === "downloading" && <span className="ub-msg">Downloading update…{
+        state.pct !== null ? ` ${state.pct}%` : state.mb ? ` ${state.mb} MB` : ""}</span>}
       {state.phase === "ready" && <span className="ub-msg">Update ready — restarting…</span>}
       {state.phase === "error" && (
         <>

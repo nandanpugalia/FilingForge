@@ -22,7 +22,8 @@ from pathlib import Path
 from engine.library import build_library as _build_library
 from engine.library import refresh_library as _refresh_library
 from engine.models import CURATED_BY_KEY, default_category_keys
-from engine.organiser import load_library_config
+from engine.errors import FilingForgeError
+from engine.organiser import company_dir, load_library_config
 from engine.resolver import resolve as _resolve
 
 INDEX_NAME = "INDEX.md"
@@ -212,17 +213,31 @@ def pull_company(name, root, *, years, client, categories=None, ticker=None):
 def refresh_company(root, ticker, *, client, years=None):
     """Re-pull a company already in the library, honouring the categories it was
     built with so a refresh never silently narrows an existing library."""
-    company = _root(root) / ticker
-    if not company.is_dir():
+    # Only a direct child of the library root: a ticker like "../Documents" must not
+    # point the refresh (which writes and cleans files) anywhere else.
+    try:
+        company = company_dir(_root(root), ticker)
+    except FilingForgeError:
+        return {"status": "not_in_library", "ticker": ticker}
+    if company.name != str(ticker).upper() or not company.is_dir():
         return {"status": "not_in_library", "ticker": ticker}
 
     config = load_library_config(company) or {}
     specs = _specs(config.get("categories"))
-    matches = _resolve(ticker, client)
-    if not matches:
-        return {"status": "not_found", "ticker": ticker, "candidates": []}
+    scrip_code = config.get("scrip_code")
+    if not scrip_code:
+        # Older library without a saved BSE code: only refresh when the folder name
+        # names exactly one company ("MM" might not be M&M).
+        matches = _resolve(ticker, client)
+        if not matches:
+            return {"status": "not_found", "ticker": ticker, "candidates": []}
+        if len(matches) > 1:
+            return {"status": "ambiguous", "ticker": ticker,
+                    "candidates": [{"scrip_code": c.scrip_code, "company": c.company,
+                                    "symbol": c.symbol, "is_primary": c.is_primary} for c in matches]}
+        scrip_code = matches[0].scrip_code
 
-    result = _refresh_library(company, matches[0].scrip_code, specs,
+    result = _refresh_library(company, scrip_code, specs,
                               years or 25, client,
                               everything=bool(config.get("everything")))
     return _summary("refreshed", ticker, result)

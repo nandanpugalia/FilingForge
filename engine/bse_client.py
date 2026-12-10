@@ -22,9 +22,10 @@ HEADERS = {
     "sec-fetch-mode": "cors",
     "sec-fetch-site": "same-site",
 }
-RATE_DELAY = 0.3
+RATE_DELAY = 0.0   # no deliberate pause between requests; busy answers still back off below
 MAX_RETRIES = 2    # Shared by transient HTTP responses and listing timeouts
 RETRY_BACKOFF = 0.5
+MAX_RETRY_AFTER = 30.0   # seconds; BSE's Retry-After is honoured up to this
 
 
 def _valid_table(payload: object) -> bool:
@@ -102,8 +103,11 @@ class BSEClient:
                 raise BSEUnavailableError(f"HTTP 403 for {url}{detail}")
             if (r.status_code == 429 or 500 <= r.status_code < 600) and retries < self._max_retries:
                 retries += 1
-                if self._retry_backoff:
-                    time.sleep(self._retry_backoff * retries)
+                # Back off as long as BSE asks (capped): a busy server is not hammered.
+                asked = str(r.headers.get("Retry-After") or "").strip()
+                wait = min(float(asked), MAX_RETRY_AFTER) if asked.isdigit() else 0.0
+                if self._retry_backoff or wait:
+                    time.sleep(max(self._retry_backoff * retries, wait))
                 continue
             return r
 

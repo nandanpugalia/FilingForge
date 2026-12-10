@@ -166,3 +166,20 @@ def test_get_bytes_404_is_not_retried():
     client = BSEClient(transport=httpx.MockTransport(handler), rate_delay=0, retry_backoff=0)
     assert client.get_bytes("https://www.bseindia.com/f.pdf") == b""
     assert state["n"] == 1
+
+
+def test_a_busy_bse_is_given_the_pause_it_asks_for(monkeypatch):
+    import engine.bse_client as bc
+    waits, replies = [], iter([httpx.Response(429, headers={"Retry-After": "7"}), httpx.Response(200, json={"Table": []})])
+    monkeypatch.setattr(bc.time, "sleep", waits.append)
+    client = bc.BSEClient(transport=httpx.MockTransport(lambda req: next(replies)), rate_delay=0, retry_backoff=0)
+    assert client.get_json("https://api.bseindia.com/x", {}) == {"Table": []}
+    assert waits == [7.0]
+
+
+def test_a_bot_check_page_is_an_error_never_parsed_or_answered():
+    import engine.bse_client as bc
+    page = "<html><title>Attention Required</title><div class='g-recaptcha'></div></html>"
+    client = bc.BSEClient(transport=httpx.MockTransport(lambda req: httpx.Response(200, text=page)), rate_delay=0)
+    with pytest.raises(bc.BSEUnavailableError):
+        client.get_json("https://api.bseindia.com/x", {"pageno": "1"}, require_table=True)

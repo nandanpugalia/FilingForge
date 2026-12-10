@@ -10,6 +10,7 @@ export function ConfigPanel({ company, settings, starting, onChangeCompany, onBu
 }) {
   const [years, setYears] = useState(settings.years);
   const [everything, setEverything] = useState(settings.everything);
+  const [website, setWebsite] = useState("");
   const [picked, setPicked] = useState<string[]>(settings.categories.length ? settings.categories : DEFAULT_CURATED);
   // Preview-before-download: clicking Build first shows how many filings this scope would
   // pull (with a per-category breakdown) so a 5-year "everything" pull can't start blind.
@@ -24,11 +25,13 @@ export function ConfigPanel({ company, settings, starting, onChangeCompany, onBu
   const scope = (): BuildScope => ({
     scrip_code: company.scrip_code, ticker, dest: settings.dest, years,
     everything, categories: everything ? [] : picked,
+    ...(website.trim() ? { website: website.trim() } : {}),
   });
   const yLabel = `${years} year${years > 1 ? "s" : ""}`;
   const scopeLine = everything
     ? `${yLabel} · all filings · ${settings.dest}`
     : `${yLabel} · ${picked.length} type${picked.length === 1 ? "" : "s"} · ${settings.dest}`;
+  const siteLine = website.trim() ? ` · + ${website.trim().replace(/^https?:\/\//, "").replace(/\/$/, "")}` : "";
 
   async function doPreview() {
     setPreviewErr(null); setPreviewing(true);
@@ -54,15 +57,17 @@ export function ConfigPanel({ company, settings, starting, onChangeCompany, onBu
           {preview.total} found over {yLabel}
           {preview.have > 0 && <> · {preview.have} already in your library</>}
         </div>
+        {website.trim() && <div className="preview-sub">First the company's own website ({website.trim()}); BSE fills in the rest</div>}
         <ul className="preview-breakdown">
           {preview.by_category.map(c => (
             <li key={c.label}><span className="pb-label">{c.label}</span><span className="pb-count">{c.count}</span></li>
           ))}
         </ul>
         <div className="preview-actions">
-          <button className="primary" disabled={starting || preview.new === 0}
+          <button className="primary" disabled={starting || (preview.new === 0 && !website.trim())}
             onClick={() => onBuild(scope())}>
-            {preview.new === 0 ? "Nothing new to download" : `Download ${preview.new} ▸`}
+            {preview.new > 0 ? `Download ${preview.new} ▸`
+              : website.trim() ? "Read the website ▸" : "Nothing new to download"}
           </button>
           <button className="link" onClick={() => setPreview(null)}>Adjust scope</button>
         </div>
@@ -106,7 +111,13 @@ export function ConfigPanel({ company, settings, starting, onChangeCompany, onBu
         </ul>
       )}
 
-      <div className="scope-line">{scopeLine}</div>
+      <label className="website-field"><span>Company website <span className="cat-sub">(optional)</span></span>
+        <input type="text" inputMode="url" placeholder="e.g. sunpharma.com" value={website}
+          onChange={(e) => setWebsite(e.target.value)} spellCheck={false} autoComplete="off" />
+        <span className="cat-sub">Read first for reports, results and presentations. BSE fills in whatever the site doesn't have.</span>
+      </label>
+
+      <div className="scope-line">{scopeLine}{siteLine}</div>
       {previewErr && <p className="error-inline">{previewErr}</p>}
       <button className="primary" disabled={starting || previewing || (!everything && picked.length === 0)}
         onClick={doPreview}>

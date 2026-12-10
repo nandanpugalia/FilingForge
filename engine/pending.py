@@ -85,9 +85,8 @@ def _read_pending(company: Path) -> list[PendingDocument]:
         raw = json.loads(path.read_text(encoding="utf-8"))
         if raw.get("version") != _VERSION or not isinstance(raw.get("items"), list):
             return []
+        # one bad entry is dropped on its own; it must not hide the valid ones
         items = [_validated_item(entry) for entry in raw["items"]]
-        if any(item is None for item in items):
-            return []
         return [item for item in items if item is not None]
     except (OSError, ValueError, TypeError):
         return []

@@ -11,7 +11,8 @@ URL = "https://api.bseindia.com/BseIndiaAPI/api/PeerSmartSearch/w"
 # BSE renames a listed company and the OLD name stops matching its live search (e.g. Zomato →
 # Eternal Ltd, 2025). Map the former name → the current one so a user typing the old name still
 # resolves. Keyed lowercased; extend as more high-profile renames happen.
-_ALIASES = {"zomato": "Eternal"}
+# names BSE search misses: old names and NSE symbols that differ from BSE's
+_ALIASES = {"zomato": "Eternal", "nephrocare": "Nephrocare Health Services"}
 _LICLICK = re.compile(r"liclick\('(\d{6})','([^']+)'\)")
 _SELECTED = re.compile(r"quotemenuselect[^>]*?liclick\('(\d{6})'")
 _LI = re.compile(r"<li\b.*?</li>", re.S)            # each result row

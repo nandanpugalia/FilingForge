@@ -75,3 +75,25 @@ it("disables the build button while starting (double-build guard)", () => {
   renderPanel({ starting: true });
   expect(screen.getByRole("button", { name: /Build library/i })).toBeDisabled();
 });
+
+it("an optional company website is sent with the build, and left out when blank", async () => {
+  const { onBuild } = renderPanel();
+  await userEvent.type(screen.getByLabelText(/Company website/i), "  sunpharma.com ");
+  await buildThenDownload();
+  expect(onBuild.mock.calls[0][0].website).toBe("sunpharma.com");
+});
+
+it("no website typed means no website in the build", async () => {
+  const { onBuild } = renderPanel();
+  await buildThenDownload();
+  expect("website" in onBuild.mock.calls[0][0]).toBe(false);
+});
+
+it("nothing new on BSE but a website typed: the run can still start, to read the website", async () => {
+  vi.mocked(api.previewBuild).mockResolvedValueOnce({ total: 5, new: 0, have: 5, by_category: [] });
+  const { onBuild } = renderPanel();
+  await userEvent.type(screen.getByLabelText(/Company website/i), "acme.com");
+  await userEvent.click(screen.getByRole("button", { name: /Build library/i }));
+  await userEvent.click(await screen.findByRole("button", { name: /Read the website/i }));
+  expect(onBuild.mock.calls[0][0].website).toBe("acme.com");
+});

@@ -58,14 +58,14 @@ it("clearing a query invalidates an in-flight result", async () => {
   });
 
   expect(screen.queryByText(/Tanla Platforms Ltd/)).not.toBeInTheDocument();
-  expect(screen.queryByText(/no company found/i)).not.toBeInTheDocument();
+  expect(screen.queryByText(/not on bse/i)).not.toBeInTheDocument();
 });
 
-it("shows 'no company found' on empty results", async () => {
+it("shows 'not on BSE' on empty results", async () => {
   vi.spyOn(api, "resolve").mockResolvedValue([]);
   render(<SearchField onPick={() => {}} />);
   await userEvent.type(screen.getByPlaceholderText(/look up a company/i), "zzzqq");
-  expect(await screen.findByText(/no company found/i)).toBeInTheDocument();
+  expect(await screen.findByText(/not on bse/i)).toBeInTheDocument();
 });
 
 it("shows the friendly error when resolve fails", async () => {

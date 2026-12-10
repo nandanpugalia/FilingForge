@@ -3,6 +3,7 @@ engine errors rendered friendly. uvicorn binds loopback (see server.py)."""
 from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from engine.errors import FilingForgeError
 from .errors import filingforge_exception_handler
 from .jobs import JobManager
@@ -32,6 +33,10 @@ def create_app() -> FastAPI:
         CORSMiddleware, allow_origin_regex=_ALLOWED_ORIGIN_REGEX,
         allow_methods=["*"], allow_headers=["*"],
     )
+    # DNS rebinding: a web page can point its own hostname at 127.0.0.1 and then call us
+    # same-origin, skipping CORS. The Host header still carries its name, so refuse it.
+    # (The middleware ignores the port.)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
     app.state.jobs = JobManager()
     app.state.library_root = None
     app.add_exception_handler(FilingForgeError, filingforge_exception_handler)
