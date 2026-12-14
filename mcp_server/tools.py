@@ -81,7 +81,7 @@ def get_index(root, ticker: str | None = None) -> str:
     base = _root(root)
     index = (base / ticker / INDEX_NAME) if ticker else (base / INDEX_NAME)
     try:
-        _guard(base, index)
+        guard(base, index)
     except ValueError:
         raise
     return index.read_text(encoding="utf-8", errors="replace") if index.is_file() else ""
@@ -140,16 +140,17 @@ def read_filing(root, path: str) -> str:
     target = (base / path) if not Path(path).is_absolute() else Path(path)
     if target.suffix.lower() == ".pdf":
         target = target.with_suffix(".md")
-    target = _guard(base, target)
+    target = guard(base, target)
     if not target.is_file():
         raise FileNotFoundError(f"no filing at {path}")
     return target.read_text(encoding="utf-8", errors="replace")
 
 
-def _guard(base: Path, target: Path) -> Path:
+def guard(base: Path, target: Path) -> Path:
     """Resolve `target` and refuse anything outside the library root.
 
-    Called before every read. `..`, symlinks and absolute paths all collapse
+    Public so readers of other layouts (build_server's `reader`) can use the same
+    check. Called before every read. `..`, symlinks and absolute paths all collapse
     under resolve(), so one check covers them.
     """
     base_r = base.resolve()

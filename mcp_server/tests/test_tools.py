@@ -166,3 +166,10 @@ def test_a_text_only_library_is_still_a_library(tmp_path):
     assert hit["path"] == "TANLA/annual-reports/2024/2024-07-01_Annual_Report__AR-9.md"
     assert hit["has_markdown"] is True
     assert read_filing(tmp_path, hit["path"]) == "# Tanla\n"
+
+
+def test_guard_is_public_and_refuses_escapes(tmp_path):
+    from mcp_server.tools import guard
+    assert guard(tmp_path, tmp_path / "a" / "b.md") == (tmp_path / "a" / "b.md").resolve()
+    with pytest.raises(ValueError):
+        guard(tmp_path, tmp_path / ".." / "x")
