@@ -43,19 +43,31 @@ def _company_dirs(root: Path):
     )
 
 
+def _filings(company: Path) -> list[Path]:
+    """One path per filing under <company>/<category>/<year>/: the PDF when it is
+    there, else its .md. A text-only copy of a library (no PDFs) is still a library.
+    """
+    by_stem: dict[Path, Path] = {}
+    for f in company.rglob("*"):
+        rel = f.relative_to(company).parts
+        if (len(rel) < 3 or f.suffix.lower() not in (".pdf", ".md")
+                or any(p.startswith(_HIDDEN_PREFIXES) for p in rel) or not f.is_file()):
+            continue
+        key = f.with_suffix("")
+        if key not in by_stem or f.suffix.lower() == ".pdf":
+            by_stem[key] = f
+    return list(by_stem.values())
+
+
 def list_companies(root) -> list[dict]:
     """Every company in the library, with how much is in it."""
     out = []
     for company in _company_dirs(_root(root)):
-        categories = sorted(
-            d.name for d in company.iterdir()
-            if d.is_dir() and not d.name.startswith(_HIDDEN_PREFIXES)
-            and any(d.rglob("*.pdf"))
-        )
+        filings = _filings(company)
         out.append({
             "ticker": company.name,
-            "filings": len(list(company.rglob("*.pdf"))),
-            "categories": categories,
+            "filings": len(filings),
+            "categories": sorted({f.relative_to(company).parts[0] for f in filings}),
         })
     return out
 
@@ -91,7 +103,7 @@ def search_filings(root, query: str, *, ticker: str | None = None,
     for company in _company_dirs(base):
         if ticker and company.name != ticker:
             continue
-        for pdf in company.rglob("*.pdf"):
+        for pdf in _filings(company):
             rel = pdf.relative_to(base)
             parts = rel.parts
             if len(parts) < 3:
@@ -120,7 +132,8 @@ def search_filings(root, query: str, *, ticker: str | None = None,
 def read_filing(root, path: str) -> str:
     """The clean Markdown for a filing.
 
-    A `.pdf` path is served as its `.md` sibling — the whole point of the
+    Takes the path search_filings returns (a `.pdf`, or a `.md` in a text-only
+    library). A `.pdf` path is served as its `.md` sibling — the whole point of the
     library is that the model reads clean Markdown, never the binary.
     """
     base = _root(root)
