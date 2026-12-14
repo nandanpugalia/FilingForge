@@ -53,18 +53,19 @@ TOKEN_ENV = "FILINGFORGE_MCP_TOKEN"
 
 
 def build_server(root: Path, *, client_factory=BSEClient, read_only: bool = False,
-                 reader=tools) -> MCPServer:
+                 reader=tools, instructions: str | None = None) -> MCPServer:
     """`read_only` leaves out the two tools that download from BSE.
 
     `reader` supplies list_companies / get_index / search_filings / read_filing
     with the signatures in tools.py, so another library layout can sit behind
-    the same server. The download tools always use tools.py.
+    the same server, with its own `instructions` for the model. The download tools
+    always use tools.py.
     """
     root = Path(root).expanduser()
     server = MCPServer(
         name="filingforge",
         title="FilingForge — Indian company filings",
-        instructions=INSTRUCTIONS + ("" if read_only else PULL_INSTRUCTIONS),
+        instructions=instructions or (INSTRUCTIONS + ("" if read_only else PULL_INSTRUCTIONS)),
     )
 
     @server.tool(description="List every company held in the local library, with filing counts.")
