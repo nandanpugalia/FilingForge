@@ -1,5 +1,5 @@
 """FilingForge engine — headless, UI-ready library builder for Indian company filings."""
-__version__ = "0.1.26"
+__version__ = "0.1.27"
 
 from .bse_client import BSEClient
 from .resolver import resolve

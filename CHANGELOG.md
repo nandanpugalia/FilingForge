@@ -4,6 +4,24 @@ All notable changes to FilingForge are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to
 follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.27] — unreleased
+
+If you update from 0.1.24, this release also brings everything in 0.1.25 and 0.1.26 below.
+
+### Fixed
+- When BSE refuses an announcement or annual report listing page, FilingForge now asks again up
+  to four more times, waiting 2, 5, 10 and then 30 seconds. BSE can refuse the same page for
+  several seconds at a time during a long history, and the single quick retry in 0.1.23 sometimes
+  asked again before BSE recovered, so the whole history failed with "BSE isn't responding".
+
+### Added
+- The MCP server can run as a read-only Claude connector over HTTP, behind a token
+  (`filingforge-mcp --transport streamable-http`). The desktop app is unchanged.
+
+### Changed
+- CI and release builds use newer pinned versions of GitHub's checkout, setup-python and
+  setup-node actions.
+
 ## [0.1.26] — 2026-12-10
 
 ### Added
