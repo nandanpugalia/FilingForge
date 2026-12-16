@@ -152,3 +152,24 @@ def test_refuses_an_absolute_path_outside_the_library(library):
 def test_a_missing_filing_raises_a_clear_error(library):
     with pytest.raises(FileNotFoundError):
         read_filing(library, "ESCORTS/annual-reports/2013/nope.md")
+
+
+def test_a_text_only_library_is_still_a_library(tmp_path):
+    d = tmp_path / "TANLA" / "annual-reports" / "2024"
+    d.mkdir(parents=True)
+    (d / "2024-07-01_Annual_Report__AR-9.md").write_text("# Tanla\n")
+    (tmp_path / "TANLA" / "INDEX.md").write_text("# TANLA\n")
+
+    assert list_companies(tmp_path) == [
+        {"ticker": "TANLA", "filings": 1, "categories": ["annual-reports"]}]
+    [hit] = search_filings(tmp_path, "annual")
+    assert hit["path"] == "TANLA/annual-reports/2024/2024-07-01_Annual_Report__AR-9.md"
+    assert hit["has_markdown"] is True
+    assert read_filing(tmp_path, hit["path"]) == "# Tanla\n"
+
+
+def test_guard_is_public_and_refuses_escapes(tmp_path):
+    from mcp_server.tools import guard
+    assert guard(tmp_path, tmp_path / "a" / "b.md") == (tmp_path / "a" / "b.md").resolve()
+    with pytest.raises(ValueError):
+        guard(tmp_path, tmp_path / ".." / "x")

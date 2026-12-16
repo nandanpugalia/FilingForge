@@ -112,6 +112,22 @@ Two deliberate constraints. The **library root is fixed when the server starts**
 
 > The MCP extra installs into its own environment — `mcp` 2.x needs a newer Starlette than the desktop app's API pins. Keep them separate.
 
+### Use FilingForge as a Claude connector
+
+The same server can run over the web, so you can add it as a **custom connector** in Claude (web, desktop and phone). Over the web it is **read-only**: `pull_company` and `refresh_company` are not offered, and nothing can write to your library. Keep downloading with the desktop app.
+
+```bash
+export FILINGFORGE_MCP_TOKEN="$(openssl rand -hex 32)"   # keep it in your password manager
+filingforge-mcp --root ~/FilingForge --transport streamable-http \
+  --port 8765 --public-host filings.example.com
+```
+
+1. **Give it an HTTPS address.** The server listens on `127.0.0.1` only. Put HTTPS in front of it, e.g. a [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) from `filings.example.com` to `http://localhost:8765`. Claude connects from Anthropic's cloud, so the address must be reachable from the internet.
+2. **Add it in Claude.** Go to Settings → Connectors → Add custom connector. Use the URL `https://filings.example.com/mcp`, and add the request header `Authorization` with the value `Bearer <token>` (Claude sends it exactly as typed).
+3. **Ask away:** "What's in my FilingForge library?", "Find Escorts' 2012 annual report and summarise the tractor business."
+
+Every request without the exact token gets a `401`. Requests addressed to any host other than `--public-host` are refused. A text-only copy of a library (just the `.md` files) works too.
+
 ---
 
 ## 🧩 Skills
