@@ -89,3 +89,20 @@ def test_strip_garbled_lines_drops_mojibake_keeps_clean_text():
     assert "Watches Division grew" in out
     assert "FY26 total income crossed" in out
     assert "ÖËõÙ" not in out and "Å¤¤¬Å¤" not in out   # the mojibake lines are gone
+
+
+def test_each_page_gets_a_marker_so_skills_can_cite_the_page(monkeypatch):
+    class Page:
+        def __init__(self, t): self.t = t
+        def extract_text(self): return self.t
+    class Reader:
+        def __init__(self, _): self.pages = [Page("Revenue rose 12%"), Page(""), Page("Auditor: X & Co")]
+    monkeypatch.setattr(conv, "PdfReader", Reader)
+    text = conv._extract_text(Path("x.pdf"))
+    # the blank page 2 is skipped, but page 3 keeps its real number
+    assert text == "<!-- page 1 -->\nRevenue rose 12%\n\n<!-- page 3 -->\nAuditor: X & Co"
+
+
+def test_a_thin_scan_is_still_thin_even_with_page_markers(monkeypatch):
+    monkeypatch.setattr(conv, "_extract_text", lambda p: "<!-- page 1 -->\nPage 1\n\n<!-- page 2 -->\nx")
+    assert "extracted: thin" in pdf_to_markdown(Path("x.pdf"), _f())
