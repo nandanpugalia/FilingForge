@@ -180,6 +180,7 @@ def test_a_busy_bse_is_given_the_pause_it_asks_for(monkeypatch):
 def test_a_bot_check_page_is_an_error_never_parsed_or_answered():
     import engine.bse_client as bc
     page = "<html><title>Attention Required</title><div class='g-recaptcha'></div></html>"
-    client = bc.BSEClient(transport=httpx.MockTransport(lambda req: httpx.Response(200, text=page)), rate_delay=0)
+    client = bc.BSEClient(transport=httpx.MockTransport(lambda req: httpx.Response(200, text=page)), rate_delay=0,
+                          retry_backoff=0)
     with pytest.raises(bc.BSEUnavailableError):
         client.get_json("https://api.bseindia.com/x", {"pageno": "1"}, require_table=True)
