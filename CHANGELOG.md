@@ -4,7 +4,23 @@ All notable changes to FilingForge are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to
 follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.27] — unreleased
+## [0.1.28] — unreleased
+
+### Added
+- **Four new paid Skills:** Red Flag Scan, Results Scorecard, Promoter Quality Score and Company
+  Deep Primer.
+- **Filing Summary, a new free Skill:** any one filing in plain English, and what is new against
+  the last filing of its kind.
+- Each converted `.md` now marks where every PDF page starts (`<!-- page N -->`), so a Skill can
+  cite the exact file and page. Libraries built before 0.1.28 get the marks when a company is
+  downloaded again.
+
+### Changed
+- Skill prices are now ₹1,000 each (Company Deep Primer ₹2,500), one-time.
+- Concall Decoder, Capital Allocation Audit and Business Model Brief are sharper: every figure
+  cited to its filing page, and what the filings don't hold is left out rather than guessed.
+
+## [0.1.27] — 2026-12-17
 
 If you update from 0.1.24, this release also brings everything in 0.1.25 and 0.1.26 below.
 

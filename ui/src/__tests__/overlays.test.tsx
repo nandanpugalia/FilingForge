@@ -110,8 +110,8 @@ it("SkillsOverlay: Business Model Brief is free, Concall Decoder is the priced p
   expect(screen.getByText("Capital Allocation Audit")).toBeInTheDocument();     // premium pack #2
   expect(screen.getAllByText("Free").length).toBeGreaterThanOrEqual(1);         // free packs
   expect(screen.getAllByText("Premium").length).toBeGreaterThanOrEqual(2);      // two premium tiers
-  // priced "Get — ₹3,000" buy buttons are shown (one per premium pack); Full Due-Diligence is gone
-  expect(screen.getAllByRole("button", { name: /Get — ₹3,000/ }).length).toBeGreaterThanOrEqual(2);
+  // priced "Get — ₹1,000" buy buttons are shown (one per premium pack); Full Due-Diligence is gone
+  expect(screen.getAllByRole("button", { name: /Get — ₹1,000/ }).length).toBeGreaterThanOrEqual(2);
   expect(screen.queryByText(/Full Due-Diligence/i)).not.toBeInTheDocument();
 });
 
@@ -135,6 +135,7 @@ it("SkillsOverlay: Use asks which company, then copies a prompt with THAT compan
   expect(arg).toContain("/Users/np/Filings/TITAN/INDEX.md");
   expect(arg).toContain("/Users/np/Filings/INDEX.md");
   expect(arg).toContain("Business Model Brief");                 // the skill body is included
+  expect(arg).not.toContain("filingforge_skill:");               // the file's front matter is not
   expect(await screen.findByRole("button", { name: /Copied/i })).toBeInTheDocument();
 });
 

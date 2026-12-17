@@ -139,9 +139,15 @@ A Skill is a **prompt-pack you run in the Claude desktop app or Codex**, pointed
 | Skill | What it does | |
 |-------|--------------|---|
 | **Business Model Brief** | A cited, analyst-grade brief on how the company actually makes money — revenue mix, concentration, unit economics, moat — rendered as a clean, self-contained **interactive HTML report** by your own AI (a coding agent like Claude Code or Codex, which has file access). | **Free** |
-| **Concall Decoder** | Every earnings call in your library, decoded — management's guidance track record (kept vs missed), tone shifts, what analysts keep asking, and what management avoids. A cited read on how much to trust the team. | **₹3,000** |
+| **Filing Summary** | Any one filing in plain English: what it is, what it says, and what is new against the last filing of its kind. | **Free** |
+| **Concall Decoder** | Every earnings call side by side: what management promised, what the results then showed, and how the wording changed from call to call. | **₹1,000** |
+| **Capital Allocation Audit** | Follows the cash: what the company bought and built over the years, and what each choice has earned since. | **₹1,000** |
+| **Red Flag Scan** | Reads the auditor's report, the notes and the exchange notices the way a forensic accountant would, and lists what needs a closer look, page by page. | **₹1,000** |
+| **Results Scorecard** | The latest quarter against what management guided, line by line, with one-off items separated from the business. | **₹1,000** |
+| **Promoter Quality Score** | Ten years of filings on the people in control: shares, pledges, deals, succession and pay. | **₹1,000** |
+| **Company Deep Primer** | The whole company explained to someone new to it: how it makes money, the last five years of accounts, how it is funded, and what to track. | **₹2,500** |
 
-Skills are **one-time purchases** — you download a `.md` file and import it. No subscription, no licence server, no network check to run. The free Skill works identically to paid ones; the difference is what the prompt does.
+Skills are **one-time purchases** — you download a `.md` file and import it. No subscription, no licence server, no network check to run. The free Skills work identically to paid ones; the difference is what the prompt does.
 
 Everything stays prompt-pack shaped: open, inspectable, and run on your machine with your own model.
 
