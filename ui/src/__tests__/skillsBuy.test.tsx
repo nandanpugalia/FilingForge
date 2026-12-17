@@ -32,7 +32,7 @@ afterEach(() => { localStorage.clear(); });
 
 const owned = { id: "concall-decoder", name: "Concall Decoder", tier: "Premium" as const, desc: "decode", prompt: "DECODE BODY", imported: true as const };
 
-it("(a) shows 'Get — ₹3,000' when not owned; clicking it runs checkout then opens the URL", async () => {
+it("(a) shows 'Get — ₹1,000' when not owned; clicking it runs checkout then opens the URL", async () => {
   vi.spyOn(api, "getSkills").mockResolvedValue([]);
   const checkout = vi.spyOn(api, "startCheckout").mockResolvedValue({ url: "https://rzp.io/i/abc", session: "sess-1" });
   const open = vi.spyOn(ext, "openExternal").mockResolvedValue();
@@ -40,7 +40,7 @@ it("(a) shows 'Get — ₹3,000' when not owned; clicking it runs checkout then 
 
   render(<SkillsOverlay root="/root" onClose={() => {}} />);
   // Two premium teasers now (Concall + Capital Allocation Audit) → click the first (Concall).
-  await userEvent.click((await screen.findAllByRole("button", { name: /Get — ₹3,000/ }))[0]);
+  await userEvent.click((await screen.findAllByRole("button", { name: /Get — ₹1,000/ }))[0]);
   await userEvent.type(await screen.findByLabelText(/Email for receipt/i), "buyer@example.com");
   await userEvent.click(await screen.findByRole("button", { name: /Continue/ }));
 
@@ -54,7 +54,7 @@ it("(a) shows 'Get — ₹3,000' when not owned; clicking it runs checkout then 
 it("(a2) Get is always enabled; it reveals an email step whose Continue is gated on a valid email", async () => {
   vi.spyOn(api, "getSkills").mockResolvedValue([]);
   render(<SkillsOverlay root="/root" onClose={() => {}} />);
-  const get = (await screen.findAllByRole("button", { name: /Get — ₹3,000/ }))[0];
+  const get = (await screen.findAllByRole("button", { name: /Get — ₹1,000/ }))[0];
   expect(get).toBeEnabled();                                    // CTA is never a dead button
   await userEvent.click(get);
   const cont = await screen.findByRole("button", { name: /Continue/ });
@@ -77,7 +77,7 @@ it("(b) a redeem returning md installs the pack and it shows as owned ('Use')", 
   const install = vi.spyOn(api, "installSkillMd").mockResolvedValue(owned);
 
   render(<SkillsOverlay root="/root" onClose={() => {}} />);
-  await userEvent.click((await screen.findAllByRole("button", { name: /Get — ₹3,000/ }))[0]);
+  await userEvent.click((await screen.findAllByRole("button", { name: /Get — ₹1,000/ }))[0]);
   await userEvent.type(await screen.findByLabelText(/Email for receipt/i), "buyer@example.com");
   await userEvent.click(await screen.findByRole("button", { name: /Continue/ }));
 
@@ -86,9 +86,9 @@ it("(b) a redeem returning md installs the pack and it shows as owned ('Use')", 
   await userEvent.click(checkNow);
 
   await waitFor(() => expect(install).toHaveBeenCalledWith("Concall Decoder", "# CONCALL MD"));
-  // Concall owned now → its "Use" appears + the toast; only the OTHER pack's Get teaser remains.
+  // Concall owned now → its "Use" appears + the toast; the other four ₹1,000 packs keep their Get teaser.
   expect(await screen.findByText(/Concall Decoder added ✓/)).toBeInTheDocument();
-  await waitFor(() => expect(screen.getAllByRole("button", { name: /Get — ₹3,000/ }).length).toBe(1));
+  await waitFor(() => expect(screen.getAllByRole("button", { name: /Get — ₹1,000/ }).length).toBe(4));
   expect(screen.getAllByRole("button", { name: /^Use$/ }).length).toBeGreaterThanOrEqual(1);
 });
 

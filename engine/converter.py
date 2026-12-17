@@ -20,6 +20,13 @@ MIN_TEXT_CHARS = 40
 # and refuse to pass the noise off as the document's text.
 GARBLE_RATIO = 0.70
 
+PAGE_MARK = "<!-- page {} -->"
+
+
+def _without_marks(text: str) -> str:
+    """The text the scanned/garbled checks judge: page markers are ours, not the filing's."""
+    return "\n".join(l for l in text.split("\n") if not (l.startswith("<!-- page ") and l.endswith(" -->")))
+
 
 def _printable_ratio(text: str) -> float:
     if not text:
@@ -44,9 +51,10 @@ def _strip_garbled_lines(text: str) -> str:
 def _extract_text(pdf_path: Path) -> str | None:
     try:
         reader = PdfReader(str(pdf_path))
-        parts = [(page.extract_text() or "") for page in reader.pages]
-        text = "\n\n".join(p.strip() for p in parts if p.strip())
-        return _strip_garbled_lines(text) if text else ""   # clean noise; "" if imaged/blank
+        parts = [(n, (page.extract_text() or "").strip()) for n, page in enumerate(reader.pages, 1)]
+        # a marker before each page so a skill can cite "file, page N" from the .md alone
+        text = "\n\n".join(f"{PAGE_MARK.format(n)}\n{_strip_garbled_lines(p)}" for n, p in parts if p)
+        return text if text else ""   # "" if imaged/blank
     except Exception:
         return None         # not a real/parseable PDF
 
@@ -59,11 +67,11 @@ def pdf_to_markdown(pdf_path: Path, filing: Filing) -> str:
         status, body = "failed", "_This document could not be extracted to text (it may be a scanned image)._\n"
     elif text == "":
         status, body = "empty", "_No selectable text found (likely a scanned/image PDF). The PDF is saved alongside._\n"
-    elif len(text) < MIN_TEXT_CHARS:
+    elif len(_without_marks(text).strip()) < MIN_TEXT_CHARS:
         status = "thin"
         body = ("_Very little selectable text was found — this is likely a scanned/image PDF. "
                 "The source PDF is saved alongside; what little text was extracted follows._\n\n" + text + "\n")
-    elif _printable_ratio(text) < GARBLE_RATIO:
+    elif _printable_ratio(_without_marks(text)) < GARBLE_RATIO:
         status = "garbled"
         body = ("_The text in this PDF couldn't be read cleanly — its embedded fonts carry no Unicode "
                 "mapping (common in image-heavy slide decks), so extraction produced noise rather than "

@@ -6,6 +6,7 @@ import { setPending, getPending, getPendingUrl, getPendingSkill, clearPending } 
 import { pickSkillFile } from "../lib/pickSkillFile";
 import type { LibraryItem, ImportedSkill } from "../types";
 import bmBrief from "../skills/business-model-brief.md?raw";
+import filingSummary from "../skills/filing-summary.md?raw";
 
 // A Skill is just a Markdown prompt the user runs in their OWN Claude / Codex —
 // FilingForge never calls an LLM. Two shelves feed this list:
@@ -15,8 +16,8 @@ import bmBrief from "../skills/business-model-brief.md?raw";
 // "Use" asks which downloaded company to run it for, then copies a prompt with that
 // company's exact paths pre-filled.
 //
-// Premium: the first paid pack is **Concall Decoder (₹3,000)**. When NOT owned it shows
-// a "Get — ₹3,000" buy row (checkout → pay in browser → poll auto-unlocks → install).
+// Premium: paid packs are ₹1,000 each (Company Deep Primer ₹2,500). When NOT owned each shows
+// a "Get — ₹1,000" buy row (checkout → pay in browser → poll auto-unlocks → install).
 // Once owned it arrives in ~/.filingforge/skills/ and is listed by getSkills() with
 // id "concall-decoder" — so it renders as a normal "Use" skill and the buy teaser is
 // suppressed (dedup), no double-listing.
@@ -32,27 +33,49 @@ type Skill = {
 // Add a paid skill = add an entry here (and to the Worker CATALOG + SKILLS KV).
 type Premium = { id: string; name: string; desc: string; price: string };
 const PREMIUM: Premium[] = [
+  // Concall Decoder stays first: older pending purchases carry no skill id and fall back to PREMIUM[0].
   {
-    id: "concall-decoder", name: "Concall Decoder", price: "₹3,000",
-    desc:
-      "Every earnings call in your library, decoded — management's guidance track record " +
-      "(kept vs missed), shifts in tone, the questions analysts keep pressing, and the ones " +
-      "management avoids. A cited read on how much to trust the team.",
+    id: "concall-decoder", name: "Concall Decoder", price: "₹1,000",
+    desc: "Every earnings call side by side: what management promised, what the results then showed, " +
+      "and how the wording changed from call to call.",
   },
   {
-    id: "capital-allocation-audit", name: "Capital Allocation Audit", price: "₹3,000",
-    desc:
-      "A multi-year audit of what management does with the cash — where every rupee of operating " +
-      "cash flow went, the return earned on it (ROIC), the acquisition track record, buybacks & " +
-      "dilution, leverage, and the red flags. Cited, with a proof-of-work manifest.",
+    id: "capital-allocation-audit", name: "Capital Allocation Audit", price: "₹1,000",
+    desc: "Follows the cash: what the company bought and built over the years, and what each choice " +
+      "has earned since. Cited, with a proof-of-work manifest.",
+  },
+  {
+    id: "red-flag-scan", name: "Red Flag Scan", price: "₹1,000",
+    desc: "Reads the auditor's report, the notes and the exchange notices the way a forensic accountant " +
+      "would, and lists what needs a closer look, page by page.",
+  },
+  {
+    id: "results-scorecard", name: "Results Scorecard", price: "₹1,000",
+    desc: "The latest quarter against what management guided, line by line, with one-off items " +
+      "separated from the business.",
+  },
+  {
+    id: "promoter-quality-score", name: "Promoter Quality Score", price: "₹1,000",
+    desc: "Ten years of filings on the people in control: shares, pledges, deals, succession and pay.",
+  },
+  {
+    id: "company-deep-primer", name: "Company Deep Primer", price: "₹2,500",
+    desc: "The whole company explained to someone new to it: how it makes money, what the last five " +
+      "years of accounts show, how it is funded, and what to track. Every figure cited to its filing.",
   },
 ];
 
+// Bundled skill files may open with front matter (name/tier/desc); the prompt is the body only.
+const body = (md: string) => md.replace(/^---\n[\s\S]*?\n---\s*\n/, "");
+
 const BUILT_IN: Skill[] = [
-  { id: "bm", name: "Business Model Brief", tier: "Free", status: "ready", prompt: bmBrief,
+  { id: "bm", name: "Business Model Brief", tier: "Free", status: "ready", prompt: body(bmBrief),
     desc: "An analyst-grade brief on what the business really is and how it wins — revenue mix, " +
       "customer concentration, unit economics, and a six-point moat assessment. Every claim cited " +
       "to its filing, rendered as a clean report by your own AI." },
+  { id: "fs", name: "Filing Summary", tier: "Free", status: "ready", prompt: body(filingSummary),
+    desc: "Reads one filing and says plainly what it is, what it says and what is new against the " +
+      "filings before it." },
 ];
 
 // Compose the company-specific prompt: the Skill body, prefixed with the exact paths
@@ -212,7 +235,7 @@ export function SkillsOverlay({ root, onClose }: { root: string; onClose: () => 
     }, 3000);
   };
 
-  // "Get — ₹3,000" → checkout for THIS skill (carrying the email) → open browser → start poll.
+  // "Get — ₹1,000" → checkout for THIS skill (carrying the email) → open browser → start poll.
   const get = async (def: Premium) => {
     if (!emailOk) { setBuyMsg("Enter your email so we can send your receipt and unlock code."); return; }
     setBuyMsg(null);
