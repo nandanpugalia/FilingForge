@@ -1,23 +1,23 @@
 {
-  "version": "0.1.28",
+  "version": "0.1.29",
   "notes": "See the assets below to download. Auto-update metadata: latest.json.",
-  "pub_date": "2026-12-17T19:22:06.962Z",
+  "pub_date": "2026-12-22T09:53:17.431Z",
   "platforms": {
-    "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSGZvTE5rODYzZ21EQmhoM0ZUL09IT1RWL1hUaFJJOTQxaUJWNFNEVG1BOWdqQ0svc3JxWnB5UUU2YUxLaVF4Rkd3UTFEdnA1NWxkUVNJRlltblNGeGhnRWIxN3NhemdrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTM1MTcxCWZpbGU6RmlsaW5nRm9yZ2UuYXBwLnRhci5negppcTR2ak1DYloyVWxmS1FnbUZzSVAxczRraFdlRDh6NjY3UFpFZ0tSQnIvcml4VWplUFBISTUvTWZhVkFqUWVpSkh4OTZEcmVyaC9yQjcrRWdqdW9DUT09Cg==",
-      "url": "https://github.com/nandanpugalia/FilingForge/releases/download/v0.1.28-beta1/FilingForge_aarch64.app.tar.gz"
-    },
-    "darwin-aarch64-app": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSGZvTE5rODYzZ21EQmhoM0ZUL09IT1RWL1hUaFJJOTQxaUJWNFNEVG1BOWdqQ0svc3JxWnB5UUU2YUxLaVF4Rkd3UTFEdnA1NWxkUVNJRlltblNGeGhnRWIxN3NhemdrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTM1MTcxCWZpbGU6RmlsaW5nRm9yZ2UuYXBwLnRhci5negppcTR2ak1DYloyVWxmS1FnbUZzSVAxczRraFdlRDh6NjY3UFpFZ0tSQnIvcml4VWplUFBISTUvTWZhVkFqUWVpSkh4OTZEcmVyaC9yQjcrRWdqdW9DUT09Cg==",
-      "url": "https://github.com/nandanpugalia/FilingForge/releases/download/v0.1.28-beta1/FilingForge_aarch64.app.tar.gz"
-    },
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSGZvTE5rODYzZ3BuRTlwZjdLWlA3SHRORXFsNS9XbzZwUFd1dnJaWE5QTDEvTGR2TWNBQWJsY3Znd1ZsK2FONnFpYndEcFB6WnphRS9yOFJ0Uy9TTllCYVVXbkRPK2dZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTM1MzIxCWZpbGU6RmlsaW5nRm9yZ2VfMC4xLjI4X3g2NC1zZXR1cC5leGUKaitTRnIrd1gwdzVxc0d0STNyT3JNNkNOdlQrWUNZVThPRmVlZWFySTdFM2J0Zk9BUFF2b2NmeVBOdWgwYjF6VThQbngzcStub0NVLzMyUEY1WWRXQnc9PQo=",
-      "url": "https://github.com/nandanpugalia/FilingForge/releases/download/v0.1.28-beta1/FilingForge_0.1.28_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSGZvTE5rODYzZ2krVnFMZHl5Q0piWEJQaEhKc0NZbEl3ZnRBK0pyQzBNODZqV3FKYVlEMEo4bHZ0VDhTRWRpd2Qyb0RDa2hDaFpVYUJxaS85UncwT1lIVVBrMkV6U2dzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3OTMxNTM3CWZpbGU6RmlsaW5nRm9yZ2VfMC4xLjI5X3g2NC1zZXR1cC5leGUKZE85RkVycmFGZnYzRnFQQWxDRVArSENvZFl5VURpdkFLdGJhUXpFOHUwS3llSThJckdiOW9jdnUrTWxwaC9menpJRnZSVFJ6TWRyUnVmWU1mZkttQnc9PQo=",
+      "url": "https://github.com/nandanpugalia/FilingForge/releases/download/v0.1.29-beta1/FilingForge_0.1.29_x64-setup.exe"
     },
     "windows-x86_64-nsis": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSGZvTE5rODYzZ3BuRTlwZjdLWlA3SHRORXFsNS9XbzZwUFd1dnJaWE5QTDEvTGR2TWNBQWJsY3Znd1ZsK2FONnFpYndEcFB6WnphRS9yOFJ0Uy9TTllCYVVXbkRPK2dZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTM1MzIxCWZpbGU6RmlsaW5nRm9yZ2VfMC4xLjI4X3g2NC1zZXR1cC5leGUKaitTRnIrd1gwdzVxc0d0STNyT3JNNkNOdlQrWUNZVThPRmVlZWFySTdFM2J0Zk9BUFF2b2NmeVBOdWgwYjF6VThQbngzcStub0NVLzMyUEY1WWRXQnc9PQo=",
-      "url": "https://github.com/nandanpugalia/FilingForge/releases/download/v0.1.28-beta1/FilingForge_0.1.28_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSGZvTE5rODYzZ2krVnFMZHl5Q0piWEJQaEhKc0NZbEl3ZnRBK0pyQzBNODZqV3FKYVlEMEo4bHZ0VDhTRWRpd2Qyb0RDa2hDaFpVYUJxaS85UncwT1lIVVBrMkV6U2dzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3OTMxNTM3CWZpbGU6RmlsaW5nRm9yZ2VfMC4xLjI5X3g2NC1zZXR1cC5leGUKZE85RkVycmFGZnYzRnFQQWxDRVArSENvZFl5VURpdkFLdGJhUXpFOHUwS3llSThJckdiOW9jdnUrTWxwaC9menpJRnZSVFJ6TWRyUnVmWU1mZkttQnc9PQo=",
+      "url": "https://github.com/nandanpugalia/FilingForge/releases/download/v0.1.29-beta1/FilingForge_0.1.29_x64-setup.exe"
+    },
+    "darwin-aarch64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSGZvTE5rODYzZ3ZrNEdyYlBmd2kyZVUwQXVTbUJmamZmUnNtSXBvVGhHa0dVY0t2Q1loSGtHNG9TV29ad2xFQmNlczhodXVIRFNqb3dHdWtXTGRCdUc4RHN5NmtHR2drPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3OTMzMTkwCWZpbGU6RmlsaW5nRm9yZ2UuYXBwLnRhci5negpCc2hxVUcwZitleXlGcEVSRkFJWFFOdTBKNE9zZFYrL3FOc3dBVlBFbVpOUldoRmN4Q2U4Z1pLa280b1VJSzI3blpzRE1HYTltbHljVzNNK0laQzRCZz09Cg==",
+      "url": "https://github.com/nandanpugalia/FilingForge/releases/download/v0.1.29-beta1/FilingForge_aarch64.app.tar.gz"
+    },
+    "darwin-aarch64-app": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSGZvTE5rODYzZ3ZrNEdyYlBmd2kyZVUwQXVTbUJmamZmUnNtSXBvVGhHa0dVY0t2Q1loSGtHNG9TV29ad2xFQmNlczhodXVIRFNqb3dHdWtXTGRCdUc4RHN5NmtHR2drPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3OTMzMTkwCWZpbGU6RmlsaW5nRm9yZ2UuYXBwLnRhci5negpCc2hxVUcwZitleXlGcEVSRkFJWFFOdTBKNE9zZFYrL3FOc3dBVlBFbVpOUldoRmN4Q2U4Z1pLa280b1VJSzI3blpzRE1HYTltbHljVzNNK0laQzRCZz09Cg==",
+      "url": "https://github.com/nandanpugalia/FilingForge/releases/download/v0.1.29-beta1/FilingForge_aarch64.app.tar.gz"
     }
   }
 }
