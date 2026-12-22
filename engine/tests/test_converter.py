@@ -1,4 +1,7 @@
 from pathlib import Path
+from pypdf import PdfWriter
+from pypdf.errors import LimitReachedError
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 import engine.converter as conv
 from engine.converter import pdf_to_markdown
 from engine.models import Filing
@@ -106,3 +109,47 @@ def test_each_page_gets_a_marker_so_skills_can_cite_the_page(monkeypatch):
 def test_a_thin_scan_is_still_thin_even_with_page_markers(monkeypatch):
     monkeypatch.setattr(conv, "_extract_text", lambda p: "<!-- page 1 -->\nPage 1\n\n<!-- page 2 -->\nx")
     assert "extracted: thin" in pdf_to_markdown(Path("x.pdf"), _f())
+
+
+class _Page:
+    def __init__(self, text): self.text = text
+    def extract_text(self):
+        if self.text is None:
+            raise LimitReachedError("too many tokens")
+        return self.text
+
+
+def _reader(*texts):
+    class Reader:
+        def __init__(self, _): self.pages = [_Page(t) for t in texts]
+    return Reader
+
+
+def test_one_unreadable_page_does_not_cost_the_other_pages(monkeypatch):
+    monkeypatch.setattr(conv, "PdfReader", _reader("Revenue rose 12%", None))
+    assert conv._extract_text(Path("x.pdf")) == (
+        "<!-- page 1 -->\nRevenue rose 12%\n\n<!-- page 2 could not be read -->")
+
+
+def test_a_pdf_with_no_readable_page_is_marked_failed(monkeypatch):
+    monkeypatch.setattr(conv, "PdfReader", _reader(None, None))
+    assert "extracted: failed" in pdf_to_markdown(Path("x.pdf"), _f())
+
+
+def test_a_figure_beside_a_label_keeps_its_gap(tmp_path):
+    # The figure sits a few points above its label, as beside a two-line label in a table. pypdf 4
+    # then dropped the gap and made a figure that is not in the filing ("2025-26431.66").
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=400, height=200)
+    font = DictionaryObject({NameObject("/Type"): NameObject("/Font"),
+                             NameObject("/Subtype"): NameObject("/Type1"),
+                             NameObject("/BaseFont"): NameObject("/Helvetica")})
+    page[NameObject("/Resources")] = DictionaryObject(
+        {NameObject("/Font"): DictionaryObject({NameObject("/F1"): font})})
+    stream = DecodedStreamObject()
+    stream.set_data(b"BT /F1 10 Tf 1 0 0 1 20 100 Tm (Interim Dividend FY 2025-26) Tj "
+                    b"1 0 0 1 170 104 Tm (431.66) Tj 1 0 0 1 220 104 Tm (40.94) Tj ET")
+    page[NameObject("/Contents")] = writer._add_object(stream)
+    pdf = tmp_path / "table.pdf"
+    writer.write(pdf)
+    assert "FY 2025-26 431.66 40.94" in conv._extract_text(pdf)

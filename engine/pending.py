@@ -9,7 +9,7 @@ import stat
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from pypdf.errors import PdfReadError
+from pypdf.errors import PyPdfError
 
 from .converter import pdf_to_markdown
 from .errors import FilingForgeError
@@ -255,7 +255,7 @@ def import_pending_pdf(company: Path, news_id: str, source: Path) -> Path:
 
     try:
         evidence = extract_pdf_evidence(pdf)
-    except (PdfReadError, ValueError, OSError) as exc:
+    except (PyPdfError, ValueError, OSError) as exc:
         raise PendingImportError(
             f"selected PDF is unreadable: {type(exc).__name__}",
             "That PDF appears damaged or incomplete. Download it again and retry.",

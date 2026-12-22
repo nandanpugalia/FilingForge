@@ -145,6 +145,10 @@ html,
 body {
   margin: 0;
   padding: 0;
+  /* the frame never scrolls, only the panes do; clip, not hidden: hidden boxes still move by code */
+  height: 100%;
+  overflow: clip;
+  overscroll-behavior: none;
 }
 body {
   background:
@@ -156,9 +160,7 @@ body {
   font-size: 14px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
-  min-height: 100vh;
   position: relative;
-  overflow-x: hidden;
 }
 
 h1,
@@ -244,15 +246,7 @@ body::after {
 .ub-later:hover { color: var(--ink); border-color: var(--dim); }
 
 /* ── app shell ──────────────────────────────────────────────── */
-.app {
-  position: relative;
-  z-index: 1;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 28px 18px 60px;
-}
+
 
 /* ── ember glow helpers (box-shadow / text-shadow only) ─────── */
 .glow-ember {
@@ -334,11 +328,12 @@ body::after {
 
 /* ── app = the Forge Terminal window, centred in a column ───── */
 .app {
-  position: relative;
+  position: fixed;          /* always the window's real height, even if the web view's vh goes stale */
+  inset: 0;
+  overflow-y: clip;         /* not overflow-x: the title bar's tooltips reach past the edge */
   z-index: 1;
   width: 100%;
   max-width: 860px;
-  min-height: 100vh;
   margin: 0 auto;
   padding: 0;
   display: flex;
@@ -459,12 +454,18 @@ body::after {
 .stage {
   position: relative;
   flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden auto;    /* the one scrolling pane */
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   padding: 40px 40px 36px;
   background: linear-gradient(180deg, #131010 0%, #110e0c 100%);
 }
+/* centres short screens; unlike justify-content, a tall screen's top stays reachable */
+.stage::before,
+.stage::after { content: ""; margin: auto 0; }
+.stage > * { flex-shrink: 0; }
 
 /* ── shared link / button primitives ────────────────────────── */
 a { color: var(--dim); text-decoration: none; }

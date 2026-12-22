@@ -5,6 +5,7 @@ from io import BytesIO
 from urllib.parse import parse_qs, urlsplit
 
 from pypdf import PdfReader
+from pypdf.errors import LimitReachedError
 
 from .models import DocumentContext, PdfEvidence
 
@@ -40,7 +41,10 @@ def extract_pdf_evidence(pdf: bytes, *, max_pages: int = 4) -> PdfEvidence:
     links: list[str] = []
 
     for page in reader.pages[:max_pages]:
-        text_parts.append(page.extract_text() or "")
+        try:
+            text_parts.append(page.extract_text() or "")
+        except LimitReachedError:   # too dense to parse (a newspaper scan); its links still count
+            text_parts.append("")
         for annotation_ref in page.get("/Annots", ()):  # type: ignore[union-attr]
             annotation = annotation_ref.get_object()
             action_ref = annotation.get("/A")
