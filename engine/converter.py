@@ -3,7 +3,7 @@ Never raises on a bad PDF — returns frontmatter + an explicit 'could not be ex
 so the library stays valid and the UI can show the source even if text extraction failed."""
 from __future__ import annotations
 from pathlib import Path
-from pypdf import PdfReader
+from pypdf import PdfReader, apply_configuration
 from .models import Filing
 
 
@@ -20,7 +20,11 @@ MIN_TEXT_CHARS = 40
 # and refuse to pass the noise off as the document's text.
 GARBLE_RATIO = 0.70
 
+# pypdf stops at 2 million drawing steps a page; newspaper notices, whose text is worth having, need more.
+MAX_PAGE_STEPS = 20_000_000
+
 PAGE_MARK = "<!-- page {} -->"
+UNREADABLE_MARK = "<!-- page {} could not be read -->"
 
 
 def _without_marks(text: str) -> str:
@@ -51,10 +55,21 @@ def _strip_garbled_lines(text: str) -> str:
 def _extract_text(pdf_path: Path) -> str | None:
     try:
         reader = PdfReader(str(pdf_path))
-        parts = [(n, (page.extract_text() or "").strip()) for n, page in enumerate(reader.pages, 1)]
-        # a marker before each page so a skill can cite "file, page N" from the .md alone
-        text = "\n\n".join(f"{PAGE_MARK.format(n)}\n{_strip_garbled_lines(p)}" for n, p in parts if p)
-        return text if text else ""   # "" if imaged/blank
+        parts, readable = [], False
+        for n, page in enumerate(reader.pages, 1):
+            try:
+                with apply_configuration(stream_parsing_work_maximum_count=MAX_PAGE_STEPS):
+                    p = (page.extract_text() or "").strip()
+                readable = True
+            except Exception:       # one bad page must not cost the rest
+                parts.append(UNREADABLE_MARK.format(n))
+                continue
+            if p:
+                # a marker before each page so a skill can cite "file, page N" from the .md alone
+                parts.append(f"{PAGE_MARK.format(n)}\n{_strip_garbled_lines(p)}")
+        if parts and not readable:
+            return None
+        return "\n\n".join(parts)   # "" if imaged/blank
     except Exception:
         return None         # not a real/parseable PDF
 

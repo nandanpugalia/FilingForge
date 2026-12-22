@@ -1,11 +1,11 @@
 [project]
 name = "filingforge-engine"
-version = "0.1.28"
+version = "0.1.29"
 description = "FilingForge engine — Indian company filings → clean, AI-ready local library."
 requires-python = ">=3.11"
 license = { text = "MIT" }
 # HTTPX remains for injected test transports and the separate issuer-document client.
-dependencies = ["curl_cffi==0.13.0", "httpx==0.27.2", "pypdf==4.3.1"]
+dependencies = ["curl_cffi==0.13.0", "httpx==0.27.2", "pypdf==6.21.4"]
 
 [project.optional-dependencies]
 api = ["fastapi==0.115.5", "uvicorn[standard]==0.32.1"]

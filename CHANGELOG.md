@@ -4,7 +4,17 @@ All notable changes to FilingForge are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to
 follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.28] — unreleased
+## [0.1.29] — unreleased
+
+### Fixed
+- Figures in tables no longer run into the label or date beside them. A dividend table could read
+  `FY 2025-26431.66`, a number that is not in the filing; it now reads `FY 2025-26` and `431.66`.
+  Filings already in your library keep their old text until they are downloaded again. (#19)
+- One page that can't be read is marked in the `.md` instead of
+  costing the whole document its text.
+- The title bar stays in place on long screens; only the area below it scrolls.
+
+## [0.1.28] — 2026-12-18
 
 ### Added
 - **Four new paid Skills:** Red Flag Scan, Results Scorecard, Promoter Quality Score and Company

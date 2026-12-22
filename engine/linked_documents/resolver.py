@@ -7,7 +7,7 @@ from typing import Literal
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
-from pypdf.errors import PdfReadError
+from pypdf.errors import PyPdfError
 
 from .archive import archived_url, capture_list_url, capture_stamps
 from .adapters import adapter_request, parse_adapter_candidates
@@ -29,7 +29,7 @@ def resolve_document(
 ) -> Resolution:
     try:
         original_evidence = extract_pdf_evidence(original_pdf)
-    except (PdfReadError, ValueError, OSError) as exc:
+    except (PyPdfError, ValueError, OSError) as exc:
         return Resolution(status="unresolved", reason=f"original PDF is unreadable: {type(exc).__name__}")
 
     if not is_linked_cover_letter(context, original_evidence):
@@ -160,7 +160,7 @@ def _fetch_and_validate_pdf(context: DocumentContext, url: str, fetch: Fetch) ->
         return Resolution(status="unresolved", reason="replacement is not a PDF", action_url=url)
     try:
         replacement_evidence = extract_pdf_evidence(document.body)
-    except (PdfReadError, ValueError, OSError) as exc:
+    except (PyPdfError, ValueError, OSError) as exc:
         return Resolution(status="unresolved", reason=f"replacement PDF is unreadable: {type(exc).__name__}", action_url=url)
     if is_linked_cover_letter(context, replacement_evidence):
         return Resolution(status="unresolved", reason="replacement is another cover letter", action_url=url)

@@ -131,7 +131,7 @@ def test_dated_and_undated_website_files_read_cleanly_in_the_index(tmp_path):
                | {"https://acme.com/Press-Release-results-Oct-30-2026.pdf": pdf("q2"),
                   "https://acme.com/annual-report.pdf": pdf("ar")})
     ip.collect_investor_pages(tmp_path, "acme.com", get=get)
-    text = build_index(tmp_path, "ACME").read_text()
+    text = build_index(tmp_path, "ACME").read_text(encoding="utf-8")
     assert "**2026-10-30** — Financial results" in text
     assert "**undated** — Annual report" in text
 
