@@ -3,7 +3,7 @@ Never raises on a bad PDF — returns frontmatter + an explicit 'could not be ex
 so the library stays valid and the UI can show the source even if text extraction failed."""
 from __future__ import annotations
 from pathlib import Path
-from pypdf import PdfReader
+from pypdf import PdfReader, apply_configuration
 from .models import Filing
 
 
@@ -19,6 +19,9 @@ MIN_TEXT_CHARS = 40
 # sits far lower. Below this share of plain printable characters, we treat it as garbled
 # and refuse to pass the noise off as the document's text.
 GARBLE_RATIO = 0.70
+
+# pypdf stops at 2 million drawing steps a page; newspaper notices, whose text is worth having, need more.
+MAX_PAGE_STEPS = 20_000_000
 
 PAGE_MARK = "<!-- page {} -->"
 UNREADABLE_MARK = "<!-- page {} could not be read -->"
@@ -55,9 +58,10 @@ def _extract_text(pdf_path: Path) -> str | None:
         parts, readable = [], False
         for n, page in enumerate(reader.pages, 1):
             try:
-                p = (page.extract_text() or "").strip()
+                with apply_configuration(stream_parsing_work_maximum_count=MAX_PAGE_STEPS):
+                    p = (page.extract_text() or "").strip()
                 readable = True
-            except Exception:       # one bad page (e.g. a dense newspaper scan) must not cost the rest
+            except Exception:       # one bad page must not cost the rest
                 parts.append(UNREADABLE_MARK.format(n))
                 continue
             if p:

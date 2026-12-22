@@ -1,5 +1,5 @@
 from pathlib import Path
-from pypdf import PdfWriter
+from pypdf import PdfWriter, get_configuration
 from pypdf.errors import LimitReachedError
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 import engine.converter as conv
@@ -153,3 +153,15 @@ def test_a_figure_beside_a_label_keeps_its_gap(tmp_path):
     pdf = tmp_path / "table.pdf"
     writer.write(pdf)
     assert "FY 2025-26 431.66 40.94" in conv._extract_text(pdf)
+
+
+def test_a_dense_newspaper_page_is_allowed_more_steps_than_the_library_default(monkeypatch):
+    # Tanla's 28 Oct 2026 postal-ballot notice: 4,638 characters behind more than 2 million steps.
+    seen = []
+    class Page:
+        def extract_text(self):
+            seen.append(get_configuration().stream_parsing_work_maximum_count)
+            return "Notice is hereby given"
+    monkeypatch.setattr(conv, "PdfReader", lambda _: type("R", (), {"pages": [Page()]}))
+    conv._extract_text(Path("x.pdf"))
+    assert seen == [conv.MAX_PAGE_STEPS]

@@ -4,9 +4,10 @@ import re
 from io import BytesIO
 from urllib.parse import parse_qs, urlsplit
 
-from pypdf import PdfReader
+from pypdf import PdfReader, apply_configuration
 from pypdf.errors import LimitReachedError
 
+from ..converter import MAX_PAGE_STEPS
 from .models import DocumentContext, PdfEvidence
 
 SUPPORTED_FOLDERS = frozenset({"annual-reports", "concalls", "investor-ppts", "quarterly"})
@@ -42,8 +43,9 @@ def extract_pdf_evidence(pdf: bytes, *, max_pages: int = 4) -> PdfEvidence:
 
     for page in reader.pages[:max_pages]:
         try:
-            text_parts.append(page.extract_text() or "")
-        except LimitReachedError:   # too dense to parse (a newspaper scan); its links still count
+            with apply_configuration(stream_parsing_work_maximum_count=MAX_PAGE_STEPS):
+                text_parts.append(page.extract_text() or "")
+        except LimitReachedError:   # too dense to parse; its links still count
             text_parts.append("")
         for annotation_ref in page.get("/Annots", ()):  # type: ignore[union-attr]
             annotation = annotation_ref.get_object()
